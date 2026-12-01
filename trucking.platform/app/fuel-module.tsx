@@ -7,7 +7,7 @@ import type { FleetController } from '../lib/use-fleet';
 import type { LoadsController } from '../lib/use-loads';
 import type { SettlementsController } from '../lib/use-settlements';
 import { computeDriverTrips, type DriverTrip, type Load } from '../lib/loads';
-import { fuelWeekStartOf, weekRange, markPaysTrip } from '../lib/settlements';
+import { fuelWeekStartOf, weekRange, markPaysTrip, splitTripsAtPayments } from '../lib/settlements';
 import { money, dayLabel, shortName, today, weekPeriodLabel, easternDate } from '../lib/format';
 import type { Lang } from '../lib/i18n';
 import { Fuel as FuelIcon, ChevronLeft, ChevronRight, Copy, Check, Printer } from 'lucide-react';
@@ -99,7 +99,7 @@ export default function FuelModule({ fuel, fleet, loads, settlements, lang, t }:
   const [resumenKey, setResumenKey] = useState<string | null>(null);
   const [resumenCopied, setResumenCopied] = useState(false);
   const marioDrivers = fleet.state.drivers.filter(d => d.group === 'Mario');
-  const marioTrips = computeDriverTrips(marioDrivers, loads.state.loads, today());
+  const marioTrips = splitTripsAtPayments(computeDriverTrips(marioDrivers, loads.state.loads, today()), settlements.state.marks, today());
   // El pago real del viaje: la primera marca "Pagada" del chofer desde que
   // el viaje empezó (misma regla que usa Cargas para sacar el viaje de la
   // lista de pendientes).

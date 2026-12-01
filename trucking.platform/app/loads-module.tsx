@@ -4,7 +4,7 @@ import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTri
 import { syncGoogleSheetAction } from '../lib/sheet-sync-actions';
 import { getTripDismissals, setTripDismissed } from '../lib/trip-dismissals-actions';
 import type { SheetSyncResult } from '../lib/sheet-sync-run';
-import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag } from '../lib/settlements';
+import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
 import type { SettlementsController } from '../lib/use-settlements';
@@ -65,7 +65,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
   const tripDrivers = fleet.state.drivers.filter(d => (FLEET_GROUPS as readonly string[]).includes(d.group) && (!groupFilter || d.group === groupFilter));
   // Un viaje ya pagado (grupo Mario) sale de la lista solo — ya no hace
   // falta seguir recordándolo (pedido explícito).
-  const driverTrips = ready ? computeDriverTrips(tripDrivers, state.loads, today()).filter(trip => {
+  const driverTrips = ready ? splitTripsAtPayments(computeDriverTrips(tripDrivers, state.loads, today()), settlements.state.marks, today()).filter(trip => {
     // Pedido explícito: un Owner Operator también se puede marcar "pagado"
     // (lo que le paga a Mario, el 12%) y salir de la lista una vez marcado —
     // misma mecánica que ya existía solo para Mario.

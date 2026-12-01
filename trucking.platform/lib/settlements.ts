@@ -9,7 +9,7 @@
 // liquidación semanal completa. Owner Operators solo reciben un reporte angosto
 // (bruto + combustible, para el 12% de Mario + el reembolso). Lázaro y Dionisio
 // no entran aquí en absoluto.
-import { isOfficial, type Load } from './loads';
+import { isOfficial, type DriverTrip, type Load } from './loads';
 import type { FuelTransaction, Expense } from './fuel';
 import { isCargoDriver, type Driver } from './fleet';
 import { easternDate } from './format';
@@ -46,6 +46,39 @@ export function markPaysTrip(mark: PaymentMark, tripStart: string): boolean {
   const tagged = mark.notes.match(/\[VIAJE:(\d{4}-\d{2}-\d{2})\]/);
   if (tagged) return tagged[1] === tripStart;
   return easternDate(mark.paidAt) > tripStart;
+}
+
+// Un pago a un chofer de Mario cubre SOLO las cargas que ya había hecho ese día.
+// Caso Michael Cancio (1 dic): se le pagó el 25 nov a mitad de un recorrido que
+// seguía abierto, y el sistema escondió el recorrido ENTERO — incluidas las cargas
+// del 26 y 30 nov, que todavía no se le han pagado. Ahora, las cargas que empiezan
+// DESPUÉS del día del pago forman un recorrido nuevo (sin pagar) que sale solo en
+// Cargas, sin necesidad de ninguna etiqueta. Las cargas del mismo día del pago
+// siguen siendo del recorrido pagado. Si el recorrido nuevo también tiene un pago
+// posterior, se vuelve a cortar igual.
+// Los recorridos que salieron antes de esta fecha se quedan exactamente como estaban
+// (resúmenes ya revisados, p. ej. Dixon 30 oct–9 nov); la regla nueva vale de aquí en adelante.
+const SPLIT_TRIPS_FROM = '2026-11-10';
+export function splitTripsAtPayments(trips: DriverTrip[], marks: PaymentMark[], todayStr: string): DriverTrip[] {
+  const dayDiff = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 86400000));
+  const out: DriverTrip[] = [];
+  const queue = [...trips];
+  for (let guard = 0; queue.length && guard < 2000; guard++) {
+    const t = queue.shift()!;
+    if (t.group !== 'Mario' || t.tripStart < SPLIT_TRIPS_FROM) { out.push(t); continue; }
+    const paying = marks.filter(m => m.driverId === t.driverId && markPaysTrip(m, t.tripStart)).sort((a, b) => a.paidAt.localeCompare(b.paidAt))[0];
+    if (!paying) { out.push(t); continue; }
+    const paidDay = easternDate(paying.paidAt);
+    const before = t.loads.filter(l => l.pickupDate <= paidDay);
+    const after = t.loads.filter(l => l.pickupDate > paidDay);
+    if (!before.length || !after.length) { out.push(t); continue; }
+    const lastBefore = before[before.length - 1];
+    const closeDate = lastBefore.deliveryDate || lastBefore.pickupDate;
+    out.push({ ...t, loads: before, returnedToFl: true, returnDate: closeDate, manualCut: false, daysOut: dayDiff(t.tripStart, closeDate) });
+    const newStart = after[0].pickupDate;
+    queue.push({ ...t, tripStart: newStart, loads: after, manualCut: false, daysOut: t.returnedToFl && t.returnDate ? dayDiff(newStart, t.returnDate) : dayDiff(newStart, todayStr) });
+  }
+  return out.sort((a, b) => b.daysOut - a.daysOut);
 }
 // El invoice del despachador se marca aparte de los de los choferes (pedido
 // explícito): quien controla si ya se le pagó a Gleybis es un Administrador
