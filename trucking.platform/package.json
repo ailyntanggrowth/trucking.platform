@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@supabase/supabase-js": "^2.115.0",
     "html2canvas": "^1.4.1",
     "lucide-react": "^1.41.0",

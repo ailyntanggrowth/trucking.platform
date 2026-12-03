@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { listProfiles, inviteProfile, updateProfileRole, setProfileActive, removeProfile, listUnlinkedDrivers, type UnlinkedDriver } from '../lib/users-actions';
+import { checkClaudeConnection, type ClaudeCheck } from '../lib/claude-actions';
 import { ROLE_VALUES, roleLabel, roleDescription, roleTone, type Profile, type Role } from '../lib/users';
 import type { AuthController } from '../lib/use-auth';
 import type { Lang } from '../lib/i18n';
@@ -23,6 +24,14 @@ export default function UsersModule({ auth, lang, t }: { auth: AuthController; l
   const [tab, setTab] = useState<Tab>('todos');
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<Role | 'todos'>('todos');
+  // Prueba de la conexión con la IA (Claude API) — ver lib/claude-actions.ts.
+  const [aiCheck, setAiCheck] = useState<ClaudeCheck | null>(null), [aiBusy, setAiBusy] = useState(false);
+  async function testClaude() {
+    if (aiBusy) return; setAiBusy(true); setAiCheck(null);
+    try { setAiCheck(await checkClaudeConnection(await auth.accessToken())); }
+    catch (e) { console.error(e); setAiCheck({ ok: false, message: t('No se pudo hacer la prueba. Vuelve a intentarlo.') }); }
+    finally { setAiBusy(false); }
+  }
 
   async function refresh() {
     try {
@@ -153,5 +162,11 @@ export default function UsersModule({ auth, lang, t }: { auth: AuthController; l
       <h3>{t('Niveles de Permisos')}</h3>
       <ul>{ROLE_VALUES.map(r => <li key={r}><span className={styles.dot} style={{ background: roleTone(r) }} /> <strong>{t(roleLabel(r))}</strong> <span>{t(roleDescription(r))}</span></li>)}</ul>
     </section>
+    {auth.profile?.role === 'owner' && <section style={{ marginTop: 24, padding: 16, border: '1px solid #e3dadd', borderRadius: 12 }}>
+      <h3 style={{ margin: '0 0 4px' }}>{t('Asistente de IA (Claude)')}</h3>
+      <p style={{ margin: '0 0 12px', color: '#59616d' }}>{t('Comprueba que la clave guardada en Vercel funciona. No cambia ningún dato.')}</p>
+      <button type="button" disabled={aiBusy} onClick={() => void testClaude()}>{aiBusy ? t('Probando…') : t('Probar conexión')}</button>
+      {aiCheck && <p role="status" style={{ margin: '12px 0 0', color: aiCheck.ok ? '#1f7a4d' : '#8b102a', fontWeight: 600 }}>{aiCheck.ok ? '✅ ' : '⚠️ '}{aiCheck.message}</p>}
+    </section>}
   </div>;
 }
