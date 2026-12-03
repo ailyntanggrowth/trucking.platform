@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
-import { syncGoogleSheetAction } from '../lib/sheet-sync-actions';
 import { getTripDismissals, setTripDismissed } from '../lib/trip-dismissals-actions';
-import type { SheetSyncResult } from '../lib/sheet-sync-run';
 import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
@@ -37,21 +35,6 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
   const [payAmount, setPayAmount] = useState('');
   const [payBusy, setPayBusy] = useState(false), [payError, setPayError] = useState('');
   const driverName = (id: string) => fleet.state.drivers.find(d => d.id === id)?.name || '';
-
-  // Sincronizar Google Sheets (pedido explícito): la Hoja es la entrada
-  // principal de cargas nuevas — este botón corre la misma sincronización
-  // que el Cron diario, pero al momento, y muestra un resultado sencillo.
-  // Ver lib/sheet-sync-run.ts para la lógica compartida.
-  const [syncBusy, setSyncBusy] = useState(false), [syncError, setSyncError] = useState('');
-  const [syncResult, setSyncResult] = useState<SheetSyncResult | null>(null);
-  async function runSync() {
-    if (syncBusy) return; setSyncBusy(true); setSyncError(''); setSyncResult(null); setNotice(''); setError('');
-    try {
-      const result = await syncGoogleSheetAction(await loads.getAccessToken(), false);
-      await loads.refresh();
-      setSyncResult(result);
-    } catch (e) { setSyncError((e as Error).message); } finally { setSyncBusy(false); }
-  }
 
   // Resumen chiquito (pedido explícito): las cargas que tocan entregarse hoy,
   // para que la dueña las chequee de un vistazo — sin botones, solo lista.
@@ -254,26 +237,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
     {notice && <p role="status" className={styles.success}>{notice}</p>}
 
     {canEdit && <div className={styles.toolbarRow}>
-      <button className={`${styles.primary} ${styles.registerBtn}`} disabled={syncBusy} onClick={runSync}>{syncBusy ? t('Sincronizando…') : `🔄 ${t('Sincronizar Google Sheets')}`}</button>
     </div>}
-    {canEdit && syncError && <p className={styles.error} role="alert">{syncError}</p>}
-    {canEdit && syncResult && <div className={styles.form}>
-      <h3>{t('Sincronización completada')}</h3>
-      <p>
-        <b>{syncResult.created.length}</b> {t('cargas nuevas')} · <b>{syncResult.updated.length}</b> {t('cargas actualizadas')} · <b>{syncResult.unchanged}</b> {t('sin cambios')} · <b>{syncResult.createdDrivers.length}</b> {t('choferes nuevos')} · <b>{syncResult.errors.length}</b> {t('errores')}
-      </p>
-      {syncResult.created.length > 0 && <details><summary>{t('Ver cargas nuevas')}</summary><ul className={styles.tripLoads}>{syncResult.created.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      {syncResult.updated.length > 0 && <details><summary>{t('Ver cargas actualizadas')}</summary><ul className={styles.tripLoads}>{syncResult.updated.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      {/* Chofer creado solo porque su nombre no existía todavía (pedido
-          explícito, 29 sep): abierto por defecto — si hay un nombre mal
-          tipeado, se creó un chofer nuevo y separado, y necesita que ella lo
-          note enseguida para corregirlo, no que quede escondido en un <details>. */}
-      {syncResult.createdDrivers.length > 0 && <details open><summary>{t('Choferes creados automáticamente')} ({syncResult.createdDrivers.length})</summary><ul className={styles.tripLoads}>{syncResult.createdDrivers.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      {syncResult.skippedNoDriver.length > 0 && <details><summary>{t('Filas sin chofer reconocido')} ({syncResult.skippedNoDriver.length})</summary><ul className={styles.tripLoads}>{syncResult.skippedNoDriver.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      {syncResult.unparsed.length > 0 && <details><summary>{t('Filas que no se pudieron leer')} ({syncResult.unparsed.length})</summary><ul className={styles.tripLoads}>{syncResult.unparsed.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
-      {syncResult.errors.length > 0 && <details open><summary className={styles.error}>{t('Errores')} ({syncResult.errors.length})</summary><ul className={styles.tripLoads}>{syncResult.errors.map((s, i) => <li key={i} className={styles.error}>{s}</li>)}</ul></details>}
-    </div>}
-
     {canEdit && editor && <form id="loads-editor" className={styles.form} onSubmit={submit} key={`${editor.type}-${editor.id}`}>
       <h3>{editorTitle}</h3>
       {(editor.type === 'load' || editor.type === 'replace') && <div className={styles.fields}>
