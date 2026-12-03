@@ -17,6 +17,14 @@ export const driverStatus = (driver:Driver):Availability|'Inactivo' => driver.ac
 // Contabilidad del grupo Lázaro (conteos, listas, liquidaciones).
 const FUEL_ONLY_DRIVER_NAMES = new Set(['Yunior Miguel', 'Lazaro Martínez']);
 export const isCargoDriver = (driver: Driver) => !FUEL_ONLY_DRIVER_NAMES.has(driver.name);
+
+// Choferes de Mario que NO cobran el sueldo por tramos (pedido explícito, 3 dic):
+// Michael Cancio va a la mitad con Mario. En su tarjeta de recorrido (Cargas)
+// salen solo el total en cargas y el descuento de su porcentaje (7.5%) — nada de
+// "salario estimado". El seguro del camión, el combustible y el 50/50 los saca
+// ella aparte.
+const SPLIT_PAY_DEDUCTION: Record<string, number> = { 'Michael Cancio': 0.075 };
+export const splitPayDeductionPct = (driverName: string): number | null => SPLIT_PAY_DEDUCTION[driverName] ?? null;
 export type Equipment = { id:string; unit:string; vin:string; plate:string; plateState:string; year:string; make:string; model:string; type:string; status:EquipmentStatus; notes:string };
 export type Assignment = { id:string; driverId:string; truckId:string; trailerId:string; startedAt:string; endedAt?:string; reason:string; endReason?:string };
 export type FleetDocument = { id:string; ownerKind:EntityKind; ownerId:string; type:string; issued:string; expires:string; reviewed:boolean; notes:string; filename:string; file:Blob; sizeBytes?:number; uploadedAt:string; reviewedAt?:string };

@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
 import { getTripDismissals, setTripDismissed } from '../lib/trip-dismissals-actions';
+import { splitPayDeductionPct } from '../lib/fleet';
 import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
@@ -108,7 +109,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
   async function submitPay(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!payTrip || payBusy) return;
     const amount = Number(payAmount);
-    if (!(amount >= 0)) { setPayError(t('Escribe un monto válido.')); return; }
+    if (!payAmount.trim() || !(amount >= 0)) { setPayError(t('Escribe un monto válido.')); return; }
     // Un solo pago por chofer por semana: si ya tiene uno marcado esta semana
     // por el viaje ANTERIOR, guardar este lo pisaría y se perdería ese pago
     // (y el total de Salarios quedaría mal).
@@ -181,6 +182,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             // vista cuánto lleva acumulado hasta que vuelva a salir de FL.
             const canMarkThis = isMario || (isOwnerOperator && trip.returnedToFl);
             const amountForMarking = isMario ? estimatedPay : marioCut;
+            const splitPct = isMario ? splitPayDeductionPct(trip.driverName) : null;
             // El pago se archiva por la semana en que REALMENTE se pagó (pedido
             // explícito, igual que "Bruto Mario" en Contabilidad), no por la
             // fecha en que el chofer salió de FL — un viaje puede empezar en
@@ -214,7 +216,9 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
             {canMarkThis && <>
-              <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{isMario ? t('Salario estimado:') : t('Debe a Mario (12%):')}</b> {money(amountForMarking)}</p>
+              {splitPct !== null
+                ? <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(splitPct * 1000) / 10}%:</b> −{money(gross * splitPct)} <span className={styles.tripDivider}>=</span> <b>{money(gross * (1 - splitPct))}</b></p>
+                : <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{isMario ? t('Salario estimado:') : t('Debe a Mario (12%):')}</b> {money(amountForMarking)}</p>}
               {isPaid && <p className={styles.tripPaidLine}>✅ {t('Pagado:')} {money(mark!.amountPaid)}
                 {canEdit && <button type="button" onClick={() => { setPayTrip({ driverId: trip.driverId, driverName: trip.driverName, tripStart: trip.tripStart, weekStart: mark!.weekStart }); setPayAmount(String(mark!.amountPaid)); setPayError(''); }}>{t('Editar')}</button>}
                 {canEdit && <button type="button" onClick={() => void reopenPay(trip.driverId, trip.driverName, mark!.weekStart)}>{t('Marcar pendiente')}</button>}
@@ -225,7 +229,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
                     <button type="submit" disabled={payBusy}>{payBusy ? t('Guardando…') : t('Confirmar')}</button>
                     <button type="button" disabled={payBusy} onClick={() => { setPayTrip(null); setPayError(''); }}>{t('Cancelar')}</button>
                   </form>
-                : !isPaid && <button type="button" onClick={() => { setPayTrip({ driverId: trip.driverId, driverName: trip.driverName, tripStart: trip.tripStart }); setPayAmount(amountForMarking.toFixed(2)); setPayError(''); }}>{t('Marcar como pagado')}</button>)}
+                : !isPaid && <button type="button" onClick={() => { setPayTrip({ driverId: trip.driverId, driverName: trip.driverName, tripStart: trip.tripStart }); setPayAmount(splitPct !== null ? '' : amountForMarking.toFixed(2)); setPayError(''); }}>{t('Marcar como pagado')}</button>)}
               {isPayingThis && payError && <p className={styles.error} role="alert">{payError}</p>}
             </>}
           </div>;
