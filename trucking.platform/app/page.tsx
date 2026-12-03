@@ -206,6 +206,15 @@ export default function Home() {
                 :global(*) { box-sizing: border-box; }
                 :global(html) { color-scheme: light; overscroll-behavior-y: none; }
                 :global(body) { margin: 0; background: #F7F8FA; color: #30282A; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.5; overscroll-behavior-y: none; }
+                /* Teléfono (pedido explícito, 3 dic): la pantalla no se puede mover para los
+                   lados — solo sube y baja. Las tablas anchas siguen deslizándose dentro de
+                   su propio recuadro. Los campos a 16px evitan que el iPhone haga zoom al
+                   escribir y deje la página corrida. */
+                :global(html), :global(body) { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
+                @media (max-width: 820px) {
+                  :global(body) { touch-action: pan-y pinch-zoom; }
+                  :global(input), :global(select), :global(textarea) { font-size: 16px !important; }
+                }
                 :global(body)::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(247,248,250,.91), rgba(247,248,250,.96)), url('/truck-dusk.png') center 30% / cover no-repeat; }
                 button { font: inherit; cursor: pointer; min-height: 44px; transition: background .15s; }
                 button:focus-visible, .skipLink:focus-visible { outline: 3px solid #A85C6A; outline-offset: 4px; }

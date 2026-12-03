@@ -18,7 +18,7 @@ const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro'] as const;
 
 export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, t, initialFilter }: { loads: LoadsController; fleet: FleetController; settlements: SettlementsController; canEdit: boolean; lang: Lang; t: (es: string) => string; initialFilter?: string }) {
   const { state, ready } = loads;
-  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [groupFilter, setGroupFilter] = useState<string | null>('Mario'); // sin "Todos los grupos" (3 dic): abre en Mario
   const [editor, setEditor] = useState<Editor | null>(null);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   // Pago real del chofer de Mario por viaje (pedido explícito): puede ser
@@ -156,7 +156,6 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
     </section>
 
     <nav className={styles.tabs} aria-label={t('Grupos de la flota')}>
-      <button aria-pressed={groupFilter === null} onClick={() => changeGroup(null)}>{t('Todos los grupos')}</button>
       {FLEET_GROUPS.map(g => <button key={g} aria-pressed={groupFilter === g} onClick={() => changeGroup(g)}>{t(g)}</button>)}
     </nav>
 

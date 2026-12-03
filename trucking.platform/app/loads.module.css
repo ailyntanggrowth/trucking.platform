@@ -74,8 +74,9 @@
 /* Teléfono: menos apretado — pestañas en tira deslizable, una tarjeta grande
    a la vez en cada carril, texto y espaciado más generosos. */
 @media(max-width:600px) {
-  .tabs { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:8px; margin-bottom:16px; scroll-snap-type:x proximity; }
-  .tabs button { flex:0 0 auto; scroll-snap-align:start; font-size:14px; padding:9px 15px; }
+  /* En el teléfono los 3 grupos caben a lo ancho — la fila no se desliza para los lados. */
+  .tabs { flex-wrap:wrap; padding-bottom:8px; margin-bottom:16px; }
+  .tabs button { flex:1 1 auto; font-size:14px; padding:9px 12px; }
   .actions button { flex:1; min-height:44px; }
 }
 @media(hover:hover) and (pointer:fine) {
