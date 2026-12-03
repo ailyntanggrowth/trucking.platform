@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
-import { getTripDismissals, setTripDismissed } from '../lib/trip-dismissals-actions';
+import { getTripDismissals, setTripDismissed, type TripDismissal } from '../lib/trip-dismissals-actions';
 import { splitPayDeductionPct } from '../lib/fleet';
 import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
@@ -27,7 +27,14 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
   // (desde que sale de FL), no la semana fija del negocio.
   const [payTrip, setPayTrip] = useState<{ driverId: string; driverName: string; tripStart: string; weekStart?: string } | null>(null);
   // Recorridos de Lázaro que ella quitó de la lista ("chofer|día que salió de FL").
-  const [dismissed, setDismissed] = useState<string[]>([]), [showDismissed, setShowDismissed] = useState(false);
+  const [dismissals, setDismissed] = useState<TripDismissal[]>([]), [showDismissed, setShowDismissed] = useState(false);
+  const dismissed = dismissals.map(d => d.key);
+  // Owner Operators (3 dic): un recorrido quitado vuelve a salir si después se le anota
+  // otra carga — así ninguna carga nueva se queda escondida.
+  const isOoDismissed = (trip: { driverId: string; tripStart: string; loads: Load[] }) => {
+    const found = dismissals.find(d => d.key === `${trip.driverId}|${trip.tripStart}`);
+    return Boolean(found) && !trip.loads.some(l => l.createdAt && Date.parse(l.createdAt) > Date.parse(found!.at));
+  };
   useEffect(() => { loads.getAccessToken().then(getTripDismissals).then(setDismissed).catch(() => {}); }, [loads.getAccessToken]);
   async function toggleDismiss(driverId: string, tripStart: string, hide: boolean) {
     setError('');
@@ -58,6 +65,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
     // aquí — se va de la lista con "Quitar". Lo que ya estaba cubierto por un pago
     // marcado antes se sigue escondiendo como siempre (reglas de abajo).
     if (trip.group === 'Mario' && splitPayDeductionPct(trip.driverName) !== null && !showDismissed && dismissed.includes(`${trip.driverId}|${trip.tripStart}`)) return false;
+    if (trip.group === 'Owner Operators' && !showDismissed && isOoDismissed(trip)) return false;
     if (trip.group !== 'Mario' && trip.group !== 'Owner Operators') return true;
     // El pago se archiva por la semana en que se pagó, no por trip.tripStart
     // (ver el mismo ajuste más abajo) — misma clave en los dos lugares.
@@ -171,7 +179,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             const isOwnerOperator = trip.group === 'Owner Operators';
             const isLazaro = trip.group === 'Lázaro';
             const isInfoOnly = trip.group === 'Mario' && splitPayDeductionPct(trip.driverName) !== null;
-            const isDismissed = (isLazaro || isInfoOnly) && dismissed.includes(`${trip.driverId}|${trip.tripStart}`);
+            const isDismissed = isOwnerOperator ? isOoDismissed(trip) : (isLazaro || isInfoOnly) && dismissed.includes(`${trip.driverId}|${trip.tripStart}`);
             const estimatedPay = isMario ? driverPayForGross(gross, settlements.state.config) : 0;
             // Pedido explícito: debajo del recorrido de un Owner Operator,
             // cuánto le debe ESE viaje a Mario — el mismo 12% que ya usa
@@ -200,7 +208,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             const isPayingThis = payTrip?.driverId === trip.driverId && payTrip?.tripStart === trip.tripStart;
             return <div className={styles.tripCard} key={`${trip.driverId}|${trip.tripStart}`} data-tone={isOwnerOperator || isLazaro || isPaid ? 'gray' : trip.daysOut > 10 ? 'red' : trip.daysOut > 7 ? 'orange' : 'gray'}>
             <strong>{trip.driverName}</strong> <span className={styles.tableSub}>({trip.group})</span>
-            <span>{t('Salió de FL:')} {dayLabel(trip.tripStart)} — {trip.returnedToFl ? <b>{trip.manualCut ? t('Cierre del viaje el') : t('Volvió a FL el')} {dayLabel(trip.returnDate || '')}{!isLazaro && !isInfoOnly && <> · {t('pendiente de pago')}</>}</b> : <b>{trip.daysOut} {t('días fuera')}</b>}</span>
+            <span>{t('Salió de FL:')} {dayLabel(trip.tripStart)} — {trip.returnedToFl ? <b>{trip.manualCut ? t('Cierre del viaje el') : t('Volvió a FL el')} {dayLabel(trip.returnDate || '')}{!isLazaro && !isInfoOnly && !isOwnerOperator && <> · {t('pendiente de pago')}</>}</b> : <b>{trip.daysOut} {t('días fuera')}</b>}</span>
             <ul className={styles.tripLoads}>{trip.loads.map(l => <li key={l.id} className={styles.tripLoadRow}>
               {canEdit && <details className={styles.loadMenu}>
                 <summary aria-label={t('Opciones de la carga')}>☰</summary>
@@ -216,7 +224,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
                 {l.paymentStatus === 'Pagada' && <span className={styles.tripPaidTag}>{t('Pagada')}</span>}
               </span>
             </li>)}</ul>
-            {isLazaro && canEdit && <p className={styles.tripPaidLine}>
+            {(isLazaro || isOwnerOperator) && canEdit && <p className={styles.tripPaidLine}>
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
             {canMarkThis && <>
@@ -227,7 +235,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
                 {canEdit && <button type="button" onClick={() => { setPayTrip({ driverId: trip.driverId, driverName: trip.driverName, tripStart: trip.tripStart, weekStart: mark!.weekStart }); setPayAmount(String(mark!.amountPaid)); setPayError(''); }}>{t('Editar')}</button>}
                 {canEdit && <button type="button" onClick={() => void reopenPay(trip.driverId, trip.driverName, mark!.weekStart)}>{t('Marcar pendiente')}</button>}
               </p>}
-              {canEdit && !isInfoOnly && (isPayingThis
+              {canEdit && !isInfoOnly && !isOwnerOperator && (isPayingThis
                 ? <form onSubmit={submitPay} className={styles.payForm}>
                     <input type="number" step="0.01" min="0" value={payAmount} onChange={e => setPayAmount(e.target.value)} placeholder={t('Monto pagado')} autoFocus />
                     <button type="submit" disabled={payBusy}>{payBusy ? t('Guardando…') : t('Confirmar')}</button>

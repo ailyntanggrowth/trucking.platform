@@ -20,6 +20,7 @@ export type PaymentStatus = 'Pendiente' | 'Facturada' | 'Pagada' | 'Parcial' | '
 export const PAYMENT_STATUS_VALUES: PaymentStatus[] = ['Pendiente', 'Facturada', 'Pagada', 'Parcial', 'Disputada', 'No pagable'];
 
 export type Load = {
+  createdAt?: string; // cuándo se anotó en el sistema (para saber si llegó después de un 'Quitar')
   id: string; loadNumber: string; broker: string;
   driverId: string; truckId: string; trailerId: string;
   pickupCity: string; pickupState: string; pickupDate: string;
@@ -69,6 +70,7 @@ export function mapLoadRow(r: Record<string, any>): Load {
     cancelledBy: r.cancelled_by, replacesId: r.replaces_id ?? '', replacedBy: r.replaced_by ?? '',
     incidentNote: r.incident_note ?? '', incidentCost: Number(r.incident_cost ?? 0), incidentReportedAt: r.incident_reported_at ?? '',
     dispatcherExempt: Boolean(r.dispatcher_exempt),
+    createdAt: r.created_at ?? '',
   };
 }
 
