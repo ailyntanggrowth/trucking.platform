@@ -10,11 +10,10 @@ import { useSettlements } from "../lib/use-settlements";
 import { useAuth } from "../lib/use-auth";
 import { money, today } from "../lib/format";
 import { translate, type Lang } from "../lib/i18n";
-import { Truck, DollarSign, Users, Fuel as FuelIcon, FileText, BarChart3, ChevronRight, LogOut } from "lucide-react";
+import { Truck, DollarSign, Users, Fuel as FuelIcon, FileText, ChevronRight, LogOut } from "lucide-react";
 import CargasFlotaModule from "./cargas-flota-module";
 import FuelModule from "./fuel-module";
 import SettlementsModule from "./settlements-module";
-import ReportsModule from "./reports-module";
 import UsersModule from "./users-module";
 import MyLoadsModule from "./my-loads-module";
 import MyInvoiceModule from "./my-invoice-module";
@@ -25,15 +24,14 @@ import AuthGate from "./auth-gate";
 // "Mi Invoice" son módulos aparte (no la misma pantalla con datos filtrados
 // visualmente) — cada uno pide sus propios datos ya acotados del servidor.
 const nav = [
-  {name:'Cargas',id:'cargas',icon:'01'},
-  {name:'Combustible y Gastos',id:'combustible',icon:'02'},
-  {name:'Resumen Semanal',id:'finanzas',icon:'03'},
-  {name:'Reportes',id:'reportes',icon:'04'},
-  {name:'Dispatcher',id:'miinvoice',icon:'05'},
-  {name:'Usuarios y Permisos',id:'usuarios',icon:'06'},
+  {name:'Resumen Semanal',id:'finanzas',icon:'01'},
+  {name:'Cargas',id:'cargas',icon:'02'},
+  {name:'Combustible y Gastos',id:'combustible',icon:'03'},
+  {name:'Dispatcher',id:'miinvoice',icon:'04'},
+  {name:'Usuarios y Permisos',id:'usuarios',icon:'05'},
   {name:'Mis Cargas',id:'miscargas',icon:'01'},
 ];
-const navIcons: Record<string, typeof Truck> = { cargas: Truck, combustible: FuelIcon, finanzas: FileText, reportes: BarChart3, usuarios: Users, miinvoice: DollarSign, miscargas: Truck };
+const navIcons: Record<string, typeof Truck> = { cargas: Truck, combustible: FuelIcon, finanzas: FileText, usuarios: Users, miinvoice: DollarSign, miscargas: Truck };
 // Saludo de bienvenida (pedido explícito): nombre fijo de la marca, no el
 // nombre de la cuenta que inició sesión.
 const WELCOME_NAME = 'MARIOYANE';
@@ -58,9 +56,10 @@ export default function Home() {
   // pagado — solo Dueño/Administrador.
   const canEditLoads = role === 'owner' || role === 'admin';
   // No hay Dashboard: la dueña lo eliminó por sentirse repetido con lo que ya
-  // muestran los módulos (Cargas, Contabilidad, Reportes). "Casa" es Cargas
-  // para el staff; para un chofer, Mis Cargas (nunca ve el módulo completo).
-  const homeModule = isDriver ? 'miscargas' : role === 'dispatcher' ? 'finanzas' : 'cargas';
+  // muestran los módulos. "Casa" es el Resumen Semanal para el staff (pedido
+  // explícito, 3 dic: es lo primero que ella usa; Reportes se quitó); para un
+  // chofer, Mis Cargas (nunca ve el módulo completo).
+  const homeModule = isDriver ? 'miscargas' : 'finanzas';
   // El servidor valida la sesión y el rol en cada llamada (lib/auth-guard.ts):
   // los datos de la compañía solo se piden cuando hay sesión activa y el rol es de personal
   // (dueño, administrador, dispatcher). Un chofer solo pide sus propias cargas.
@@ -78,8 +77,8 @@ export default function Home() {
   // Permisos) — si por cualquier vía activeModule queda en un módulo que el
   // rol actual no puede ver, este efecto lo corrige solo.
   const moduleAccessByRole: Record<string,string[]> = {
-    owner: ['cargas','finanzas','combustible','reportes','miinvoice','usuarios'],
-    admin: ['cargas','finanzas','combustible','reportes','miinvoice','usuarios'],
+    owner: ['finanzas','cargas','combustible','miinvoice','usuarios'],
+    admin: ['finanzas','cargas','combustible','miinvoice','usuarios'],
     // Gleiby también ve la tabla de cargas de Resumen Semanal (pedido explícito, 7 oct), en modo "solo tabla": sin dinero, salarios ni edición.
     dispatcher: ['finanzas','miinvoice'],
     driver: ['miscargas'],
@@ -195,12 +194,12 @@ export default function Home() {
           <div className="moduleHeroText">
             <p className="eyebrow">{t('MÓDULO')} {nav.find(item=>item.id===activeModule)?.icon} · M&A KING</p>
             <h1>{t(moduleNames[activeModule])}</h1>
-            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({cargas:'Gestiona todas las cargas de la compañía y tu flota en un solo lugar.',combustible:'Combustible y gastos de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',reportes:'Reportes procesados de la compañía.',usuarios:'Usuarios, roles y permisos.'} as Record<string,string>)[activeModule] || '')}</p>
+            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({cargas:'Gestiona todas las cargas de la compañía y tu flota en un solo lugar.',combustible:'Combustible y gastos de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.'} as Record<string,string>)[activeModule] || '')}</p>
           </div>
           <div className="moduleHeroImage" aria-hidden="true" />
           <span className="moduleHeroTag" aria-hidden="true">More<br/>Than Trucks<br/>A Family</span>
         </div>
-        {activeModule==='cargas' ? <CargasFlotaModule loads={loadsCtl} fleet={fleet} settlements={settlementsCtl} dashboardLoads={dashboardLoads} canSeeFleet={canSeeFleet} canEditLoads={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} lang={lang} t={t}/> : activeModule==='finanzas' ? <SettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='reportes' ? <ReportsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} lang={lang} t={t}/> : activeModule==='usuarios' ? <UsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miscargas' ? <MyLoadsModule myLoads={myLoads} lang={lang} t={t}/> : activeModule==='miinvoice' ? <MyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
+        {activeModule==='cargas' ? <CargasFlotaModule loads={loadsCtl} fleet={fleet} settlements={settlementsCtl} dashboardLoads={dashboardLoads} canSeeFleet={canSeeFleet} canEditLoads={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} lang={lang} t={t}/> : activeModule==='finanzas' ? <SettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='usuarios' ? <UsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miscargas' ? <MyLoadsModule myLoads={myLoads} lang={lang} t={t}/> : activeModule==='miinvoice' ? <MyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
       </div>
     </section>}
 
@@ -215,7 +214,7 @@ export default function Home() {
                 .skipLink { position: fixed; top: -100px; left: 16px; z-index: 60; background: white; color: #8B102A; padding: 12px; }
                 .skipLink:focus { top: 12px; }
                 .shell { min-height: 100vh; }
-                /* Al usar "Exportar/Descargar PDF" (Reportes, invoice del
+                /* Al usar "Exportar/Descargar PDF" (invoice del
                    despachador) el diálogo de impresión del navegador no debe
                    sacar el menú/cajón ni el banner del módulo — solo el
                    contenido que cada módulo decide mostrar. */
