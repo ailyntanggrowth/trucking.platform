@@ -225,7 +225,11 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
               </span>
             </li>)}</ul>
             {/* Lázaro (3 dic): solo el total de lo que suman sus cargas — sin porcentajes ni salario. */}
-            {isLazaro && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)}</p>}
+            {isLazaro && <>
+              <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)}</p>
+              {/* Recordatorio (3 dic) de cómo se saca el pago de los choferes de Lázaro. Solo texto: no calcula nada. */}
+              <p className={styles.tripHiddenNote}>{t('Recuerda: quítale el 10% de comisión, réstale el petróleo, y el saldo va a la mitad: 50% Lázaro y 50% chofer.')}</p>
+            </>}
             {(isLazaro || isOwnerOperator) && canEdit && <p className={styles.tripPaidLine}>
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
