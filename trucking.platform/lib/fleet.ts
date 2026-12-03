@@ -18,6 +18,13 @@ export const driverStatus = (driver:Driver):Availability|'Inactivo' => driver.ac
 const FUEL_ONLY_DRIVER_NAMES = new Set(['Yunior Miguel', 'Lazaro Martínez']);
 export const isCargoDriver = (driver: Driver) => !FUEL_ONLY_DRIVER_NAMES.has(driver.name);
 
+// Grupo Lázaro en "Recorrido de cada chofer" (pedido explícito, 3 dic): solo se
+// muestran los recorridos de Kelvin y Osmaro. Las cargas de TODOS los de Lázaro
+// se siguen anotando y contando igual (Resumen Semanal, porcentajes, entregas de
+// hoy, Choferes Activos) — esto solo cambia qué tarjetas de recorrido salen.
+const LAZARO_TRIP_DRIVERS = new Set(['Kelvin', 'Osmaro']);
+export const showsLazaroTrip = (driverName: string) => LAZARO_TRIP_DRIVERS.has(driverName);
+
 // Choferes de Mario que NO cobran el sueldo por tramos (pedido explícito, 3 dic):
 // Michael Cancio va a la mitad con Mario. En su tarjeta de recorrido (Cargas)
 // salen solo el total en cargas y el descuento de su porcentaje (7.5%) — nada de

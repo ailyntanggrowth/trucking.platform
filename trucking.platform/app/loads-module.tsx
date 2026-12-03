@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
 import { getTripDismissals, setTripDismissed, type TripDismissal } from '../lib/trip-dismissals-actions';
-import { splitPayDeductionPct } from '../lib/fleet';
+import { splitPayDeductionPct, showsLazaroTrip } from '../lib/fleet';
 import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
@@ -60,7 +60,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
     // Pedido explícito: un Owner Operator también se puede marcar "pagado"
     // (lo que le paga a Mario, el 12%) y salir de la lista una vez marcado —
     // misma mecánica que ya existía solo para Mario.
-    if (trip.group === 'Lázaro') return showDismissed || !dismissed.includes(`${trip.driverId}|${trip.tripStart}`);
+    if (trip.group === 'Lázaro') return showsLazaroTrip(trip.driverName) && (showDismissed || !dismissed.includes(`${trip.driverId}|${trip.tripStart}`));
     // Michael Cancio (3 dic): su tarjeta es solo informativa, no se marca pagada
     // aquí — se va de la lista con "Quitar". Lo que ya estaba cubierto por un pago
     // marcado antes se sigue escondiendo como siempre (reglas de abajo).
