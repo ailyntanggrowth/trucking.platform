@@ -59,7 +59,11 @@ export default function Home() {
   // muestran los módulos. "Casa" es el primer módulo del menú (3 dic): Choferes
   // Activos para dueña/administrador, Resumen Semanal para la dispatcher (que
   // no ve los dos primeros) y Mis Cargas para un chofer.
-  const homeModule = isDriver ? 'miscargas' : role === 'dispatcher' ? 'finanzas' : 'choferes';
+  // La cuenta de la dueña (pedido explícito, 3 dic): su "casa" es el Resumen
+  // Semanal, donde anota las cargas cada día, y al abrir el sistema entra ahí
+  // directo (efecto de abajo). Los demás siguen igual.
+  const isOwnerHome = role === 'owner';
+  const homeModule = isDriver ? 'miscargas' : role === 'dispatcher' || isOwnerHome ? 'finanzas' : 'choferes';
   // El servidor valida la sesión y el rol en cada llamada (lib/auth-guard.ts):
   // los datos de la compañía solo se piden cuando hay sesión activa y el rol es de personal
   // (dueño, administrador, dispatcher). Un chofer solo pide sus propias cargas.
@@ -83,6 +87,14 @@ export default function Home() {
   };
   const allowedModules = role ? (moduleAccessByRole[role] || ['finanzas']) : ['finanzas'];
   const visibleNav = nav.filter(item=>allowedModules.includes(item.id));
+  // Solo una vez por apertura: salta la pantalla de bienvenida (START) para la dueña.
+  const openedHome = useRef(false);
+  useEffect(() => {
+    if (auth.status!=='ready') { openedHome.current = false; return; }
+    if (openedHome.current || !isOwnerHome) return;
+    openedHome.current = true;
+    setActiveModule(current => current ?? 'finanzas');
+  }, [auth.status, isOwnerHome]);
   useEffect(() => {
     if (auth.status!=='ready' || !activeModule) return;
     if (!allowedModules.includes(activeModule)) setActiveModule(homeModule);
