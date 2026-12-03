@@ -224,6 +224,8 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
                 {l.paymentStatus === 'Pagada' && <span className={styles.tripPaidTag}>{t('Pagada')}</span>}
               </span>
             </li>)}</ul>
+            {/* Lázaro (3 dic): solo el total de lo que suman sus cargas — sin porcentajes ni salario. */}
+            {isLazaro && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)}</p>}
             {(isLazaro || isOwnerOperator) && canEdit && <p className={styles.tripPaidLine}>
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
