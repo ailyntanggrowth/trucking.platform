@@ -10,7 +10,7 @@
 // (replace crea una carga nueva y marca la original como Reemplazada, sin
 // sobrescribirla).
 import type { Load as DashboardLoad, LoadStatus as DashboardLoadStatus } from './dashboard';
-import { isCargoDriver, type Driver } from './fleet';
+import { isCargoDriver, splitPayDeductionPct, type Driver } from './fleet';
 
 export type LoadStatus = 'Programado' | 'Cargando' | 'En tránsito' | 'Entregada' | 'Pendiente de documentos' | 'Completada' | 'Cancelada' | 'Reemplazada';
 export const LOAD_STATUS_VALUES: LoadStatus[] = ['Programado', 'Cargando', 'En tránsito', 'Entregada', 'Pendiente de documentos', 'Completada', 'Cancelada', 'Reemplazada'];
@@ -262,7 +262,13 @@ export function computeDriverTrips(drivers: Driver[], loads: Load[], todayStr: s
       const isFlReturn = l.deliveryState.trim().toUpperCase() === 'FL' && Boolean(l.deliveryDate) && l.deliveryDate <= todayStr;
       const hasNext = i < driverLoads.length - 1;
       const autoSplitAllowed = firstTagIdx === -1 || i < firstTagIdx;
-      if (isFlReturn && hasNext && autoSplitAllowed) { segments.push(current); current = []; }
+      // Michael Cancio (3 dic): una carga local FL→FL justo después de volver no es
+      // "salir de FL" otra vez — se queda en el mismo trayecto (caso SPT-745897:
+      // su trayecto del 26 nov son 3 cargas, no 2). Solo aplica a él.
+      const next = driverLoads[i + 1];
+      const nextIsLocalFl = splitPayDeductionPct(driver.name) !== null && Boolean(next)
+        && next.pickupState.trim().toUpperCase() === 'FL' && next.deliveryState.trim().toUpperCase() === 'FL';
+      if (isFlReturn && hasNext && autoSplitAllowed && !nextIsLocalFl) { segments.push(current); current = []; }
     });
     if (current.length) segments.push(current);
     // Un tramo seguido de una carga con [VIAJE] se cortó a mano.
