@@ -10,7 +10,7 @@
 // (replace crea una carga nueva y marca la original como Reemplazada, sin
 // sobrescribirla).
 import type { Load as DashboardLoad, LoadStatus as DashboardLoadStatus } from './dashboard';
-import { isCargoDriver, splitPayDeductionPct, type Driver } from './fleet';
+import { isCargoDriver, type Driver } from './fleet';
 
 export type LoadStatus = 'Programado' | 'Cargando' | 'En tránsito' | 'Entregada' | 'Pendiente de documentos' | 'Completada' | 'Cancelada' | 'Reemplazada';
 export const LOAD_STATUS_VALUES: LoadStatus[] = ['Programado', 'Cargando', 'En tránsito', 'Entregada', 'Pendiente de documentos', 'Completada', 'Cancelada', 'Reemplazada'];
@@ -262,12 +262,14 @@ export function computeDriverTrips(drivers: Driver[], loads: Load[], todayStr: s
       const isFlReturn = l.deliveryState.trim().toUpperCase() === 'FL' && Boolean(l.deliveryDate) && l.deliveryDate <= todayStr;
       const hasNext = i < driverLoads.length - 1;
       const autoSplitAllowed = firstTagIdx === -1 || i < firstTagIdx;
-      // Michael Cancio (3 dic): una carga local FL→FL justo después de volver no es
-      // "salir de FL" otra vez — se queda en el mismo trayecto (caso SPT-745897:
-      // su trayecto del 26 nov son 3 cargas, no 2). Solo aplica a él.
+      // Carga local en Florida al volver (pedido explícito, 3 dic, para TODOS los
+      // choferes): si el mismo día de la entrega en FL, o al otro día, sale otra
+      // carga de FL a FL, no es "salir de FL" otra vez — se queda en el mismo
+      // recorrido (caso SPT-745897 de Michael Cancio).
       const next = driverLoads[i + 1];
-      const nextIsLocalFl = splitPayDeductionPct(driver.name) !== null && Boolean(next)
-        && next.pickupState.trim().toUpperCase() === 'FL' && next.deliveryState.trim().toUpperCase() === 'FL';
+      const isFl = (state: string) => state.trim().toUpperCase() === 'FL';
+      const nextIsLocalFl = Boolean(next) && isFl(next.pickupState) && isFl(next.deliveryState)
+        && (Date.parse(next.pickupDate) - Date.parse(l.deliveryDate)) / 86400000 <= 1;
       if (isFlReturn && hasNext && autoSplitAllowed && !nextIsLocalFl) { segments.push(current); current = []; }
     });
     if (current.length) segments.push(current);
