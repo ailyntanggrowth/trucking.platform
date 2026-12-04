@@ -33,7 +33,8 @@ export const easternDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { t
 export function shortName(name: string) {
   const parts = name.trim().split(/\s+/);
   if (parts.length <= 1) return name;
-  if (parts[0].toLowerCase() === 'jose') return `${parts[0]} ${parts[1]}`;
+  // José y Carlos: con el nombre solo no se sabe cuál es (hay "Carlos 1" y "Carlos González").
+  if (['jose', 'carlos'].includes(parts[0].toLowerCase())) return `${parts[0]} ${parts[1]}`;
   // "Carlos 1" / "Carlos 2": el número es lo que los distingue, no se puede cortar.
   if (/^\d+$/.test(parts[1])) return `${parts[0]} ${parts[1]}`;
   return parts[0];
