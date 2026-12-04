@@ -44,7 +44,11 @@ export const tripPayTag = (tripStart: string) => `[VIAJE:${tripStart}]`;
 export function markPaysTrip(mark: PaymentMark, tripStart: string): boolean {
   if (mark.paymentStatus !== 'Pagada' || !mark.paidAt) return false;
   const tagged = mark.notes.match(/\[VIAJE:(\d{4}-\d{2}-\d{2})\]/);
-  if (tagged) return tagged[1] === tripStart;
+  // Pagar un viaje quita también todos los ANTERIORES de ese chofer (pedido
+  // explícito, 4 dic: "ya se supone que se pagó"). Además así no reaparecen
+  // cuando un segundo pago en la misma semana reemplaza la marca del primero.
+  // El viaje siguiente (que salió después) sigue saliendo como nuevo.
+  if (tagged) return tripStart <= tagged[1];
   return easternDate(mark.paidAt) > tripStart;
 }
 
