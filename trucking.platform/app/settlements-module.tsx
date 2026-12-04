@@ -1,10 +1,10 @@
 "use client";
 import { useRef, useState, type FormEvent } from 'react';
-import {
+import { splitTripsAtPayments,
   computeMarioSettlements, dispatcherCommissionDetail, invoiceNumberFor,
   weekStartOf, weekRange, isWeekLocked, fuelWeekStartOf, invoicePeriodLabel, type SettlementConfig,
 } from '../lib/settlements';
-import { isOfficial, LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
+import { isOfficial, LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, type Load, type LoadAction, type LoadStatus, type PaymentStatus, computeDriverTrips } from '../lib/loads';
 import { computeWeeklyFuelSummary } from '../lib/fuel';
 import type { SettlementsController } from '../lib/use-settlements';
 import type { LoadsController } from '../lib/use-loads';
@@ -158,7 +158,22 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   // se guarda aparte la lista de choferes de Mario ya marcados pagados esta
   // semana (con su monto real) para poder mostrarla en "Ver detalle de
   // Salarios", junto con la comisión del despachador cuando aplica.
-  const marioPaidLines = mario.filter(m => m.paymentStatus === 'Pagada').map(m => ({ driverId: m.driverId, driverName: m.driverName, amount: m.amountPaid }));
+  // Cada salario sale con las fechas de SU viaje (pedido explícito, 4 dic:
+  // "Dixon del 20 al 28, salario 3.000"). El viaje es el que guarda el pago
+  // ("[VIAJE:AAAA-MM-DD]"); un pago sin esa marca sale solo con el nombre.
+  const allTrips = splitTripsAtPayments(computeDriverTrips(fleet.state.drivers.filter(d => d.group === 'Mario'), loads.state.loads, today()), state.marks, today());
+  const shortDate = (iso: string) => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)).replace('.', '');
+  const tripLabel = (driverId: string, notes: string) => {
+    const start = notes.match(/\[VIAJE:(\d{4}-\d{2}-\d{2})\]/)?.[1];
+    if (!start) return '';
+    const trip = allTrips.find(tr => tr.driverId === driverId && tr.tripStart === start);
+    const end = trip ? trip.loads.reduce((last, l) => (l.deliveryDate || l.pickupDate) > last ? (l.deliveryDate || l.pickupDate) : last, start) : '';
+    if (!end) return `viaje que salió el ${shortDate(start)}`;
+    return start.slice(0, 7) === end.slice(0, 7)
+      ? `viaje del ${Number(start.slice(8))} al ${shortDate(end)}`
+      : `viaje del ${shortDate(start)} al ${shortDate(end)}`;
+  };
+  const marioPaidLines = mario.filter(m => m.paymentStatus === 'Pagada').map(m => ({ driverId: m.driverId, driverName: m.driverName, amount: m.amountPaid, trip: tripLabel(m.driverId, m.notes) }));
   const pagoAChoferes = marioPaidLines.reduce((s, m) => s + m.amount, 0) + manualSalariesTotal + dispatcherPaymentsThisWeek.reduce((s, d) => s + d.commission, 0);
   // "Roturas" (pedido explícito): costo real de reparaciones anotado a mano
   // — el reporte de rotura de una carga (Cargas → incidentCost) es solo una
@@ -387,7 +402,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
       {ready2 && (marioPaidLines.length > 0 || dispatcherPaymentsThisWeek.length > 0 || weekManualSalaries.length > 0) && <div className={styles.salaryDetail}>
         <h3>{t('De quiénes son los Salarios de esta semana')}</h3>
         <ul className={styles.plainList}>
-          {marioPaidLines.map(m => <li key={m.driverId}><span>{m.driverName}</span><b>{money(m.amount)}</b></li>)}
+          {marioPaidLines.map(m => <li key={m.driverId}><span>{m.driverName}{m.trip ? ` · ${m.trip}` : ''}</span><b>{money(m.amount)}</b></li>)}
           {dispatcherPaymentsThisWeek.map(d => <li key={d.weekStart}><span>{t('Gleiby')} — {t('comisión del')} {t('Invoice')} #{invoiceNumberFor(d.weekStart)} ({invoicePeriodLabel(d.weekStart)})</span><b>{money(d.commission)}</b></li>)}
           {weekManualSalaries.map(m => <li key={m.id}><span>{m.driverId ? driverNameFor(m.driverId) : m.payeeName}{m.notes ? ` · ${m.notes}` : ''}</span><b>{money(m.amount)}</b></li>)}
         </ul>
