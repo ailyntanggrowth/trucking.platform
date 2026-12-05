@@ -27,6 +27,8 @@ export type TorreItem = {
   id: string; createdAt: string; kind: 'load' | 'cancel'; status: TorreStatus;
   fileName: string; messageText: string; extracted: Extracted; reasons: string[];
   driverId: string; loadId: string;
+  reading: boolean; // todavía la está leyendo
+  candidates: { id: string; label: string }[]; // cancelación dudosa: cargas posibles
 };
 
 // Lo que la dueña confirma o completa en "Por revisar".

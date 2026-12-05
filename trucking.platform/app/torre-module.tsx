@@ -1,12 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react';
-import { completeTorreReview, createTorreUpload, dismissTorreItem, getTorreDocumentUrl, readTorreDocument } from '../lib/torre-actions';
+import { cancelFromTorre, completeTorreReview, createTorreUpload, dismissTorreItem, getTorreDocumentUrl, readTorreDocument } from '../lib/torre-actions';
 import type { ReviewFields, TorreItem } from '../lib/torre';
 import type { TorreController } from '../lib/use-torre';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
 import { supabaseBrowser } from '../lib/supabase-browser';
 import { dayLabel, money } from '../lib/format';
+import TorreWhatsApp from './torre-whatsapp';
 import styles from './torre.module.css';
 
 // Las fotos del teléfono pesan mucho: se reducen antes de subirlas, sin bajar
@@ -109,7 +110,7 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
 
   return <div className={styles.torre}>
     {torre.error && <div role="alert" className={styles.error}>{torre.error}</div>}
-    <p className={styles.note}>{t('Tu WhatsApp todavía no está conectado. Por ahora subes aquí el documento para probar.')}</p>
+    <TorreWhatsApp getAccessToken={torre.getAccessToken} drivers={drivers} t={t} />
 
     <form className={styles.card} onSubmit={upload}>
       <h3>{t('Subir una carga')}</h3>
@@ -132,14 +133,20 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
       <h3>{t('Por revisar')} {review.length > 0 && <span className={styles.count}>{review.length}</span>}</h3>
       {!torre.ready && !torre.error ? <p className={styles.empty}>{t('Cargando…')}</p>
         : review.length === 0 ? <p className={styles.empty}>{t('Nada pendiente.')}</p>
-        : review.map(item => <ReviewCard key={item.id} item={item} who={item.driverId ? driverName(item.driverId) : item.messageText || item.extracted.driverName} drivers={drivers} torre={torre} t={t} onSaved={saved} onOpen={() => openDocument(item.id)} onDismiss={() => dismiss(item.id)} />)}
+        : review.map(item => {
+          const who = item.driverId ? driverName(item.driverId) : item.messageText || item.extracted.driverName;
+          if (item.reading) return <div key={item.id} className={styles.row}><div><strong>{t('Leyendo…')}</strong><span>{item.fileName || item.messageText}</span></div></div>;
+          if (item.kind === 'cancel') return <CancelCard key={item.id} item={item} who={item.driverId ? driverName(item.driverId) : ''} torre={torre} t={t} onSaved={saved} onDismiss={() => dismiss(item.id)} />;
+          // La llave cambia cuando llega el nombre del chofer, para que la casilla se actualice.
+          return <ReviewCard key={`${item.id}-${item.driverId}`} item={item} who={who} drivers={drivers} torre={torre} t={t} onSaved={saved} onOpen={() => openDocument(item.id)} onDismiss={() => dismiss(item.id)} />;
+        })}
     </section>
 
     <section>
       <h3>{t('Canceladas')}</h3>
-      {cancelled.length === 0 ? <p className={styles.empty}>{t('Aquí saldrán las cancelaciones cuando conectemos el grupo de WhatsApp.')}</p>
+      {cancelled.length === 0 ? <p className={styles.empty}>{t('Ninguna todavía.')}</p>
         : cancelled.map(item => <div key={item.id} className={styles.row}>
-          <div><strong>{item.extracted.loadNumber}</strong><span>{driverName(item.driverId)}</span></div>
+          <div><strong>{item.extracted.loadNumber}</strong><span>{driverName(item.driverId)}</span>{item.messageText && <span>«{item.messageText}»</span>}</div>
           <button onClick={() => dismiss(item.id)}>{t('Quitar')}</button>
         </div>)}
     </section>
@@ -194,6 +201,7 @@ function ReviewCard({ item, who, drivers, torre, t, onSaved, onOpen, onDismiss }
     {/* De quién es la carga, en grande: es lo más importante del aviso (pedido explícito, 4 dic). */}
     <h4 className={styles.who}><span>{t('Revisa la carga de')}</span>{who || t('No sé de quién es')}</h4>
     <p className={styles.fileName}>{x.loadNumber ? `${t('Carga')} ${x.loadNumber} · ` : ''}{item.fileName}</p>
+    {item.messageText && <p className={styles.fileName}>{t('Escribieron')}: «{item.messageText}»</p>}
     <ul className={styles.reasons}>{item.reasons.map(r => <li key={r}>{r}</li>)}</ul>
     <button type="button" onClick={onOpen}>{t('Ver documento')}</button>
     <div className={styles.fields}>
@@ -213,4 +221,35 @@ function ReviewCard({ item, who, drivers, torre, t, onSaved, onOpen, onDismiss }
       <button type="button" disabled={busy} onClick={onDismiss}>{t('Quitar')}</button>
     </div>
   </form>;
+}
+
+// El grupo avisó de una cancelación y no está claro cuál es: ella escoge.
+function CancelCard({ item, who, torre, t, onSaved, onDismiss }: {
+  item: TorreItem; who: string; torre: TorreController; t: (es: string) => string;
+  onSaved: (message: string) => void; onDismiss: () => void;
+}) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [chosen, setChosen] = useState('');
+
+  async function cancel(loadId: string) {
+    if (busy) return; setBusy(true); setError('');
+    try {
+      const result = await cancelFromTorre(await torre.getAccessToken(), item.id, loadId);
+      if (result.ok) { onSaved(result.message); return; }
+      setError(result.message);
+    } catch (e) { console.error(e); setError(t('No se pudo cancelar. Vuelve a intentarlo.')); }
+    finally { setBusy(false); }
+  }
+
+  return <div className={`${styles.card} ${styles.reviewCard}`}>
+    <h4 className={styles.who}><span>{t('Dijeron que se canceló')}</span>{who || t('No sé de quién es')}</h4>
+    <p className={styles.fileName}>{t('Escribieron')}: «{item.messageText}»</p>
+    <ul className={styles.reasons}>{item.reasons.map(r => <li key={r}>{r}</li>)}</ul>
+    {item.candidates.map(c => <div key={c.id} className={styles.actions}>
+      {chosen === c.id
+        ? <><button type="button" className={styles.primary} disabled={busy} onClick={() => void cancel(c.id)}>{t('Sí, cancelar')} {c.label}</button><button type="button" onClick={() => setChosen('')}>{t('No')}</button></>
+        : <button type="button" disabled={busy} onClick={() => setChosen(c.id)}>{t('Cancelar')}: {c.label}</button>}
+    </div>)}
+    {error && <div role="alert" className={styles.error}>{error}</div>}
+    <button type="button" disabled={busy} onClick={onDismiss}>{t('Quitar aviso')}</button>
+  </div>;
 }

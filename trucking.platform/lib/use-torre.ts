@@ -18,7 +18,9 @@ export function useTorre(getAccessToken: () => Promise<string>, enabled: boolean
     window.addEventListener('focus', wake);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
-    return () => { window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); window.removeEventListener('pageshow', wake); };
+    // Las cargas del grupo llegan solas: se vuelve a mirar cada 30 segundos.
+    const timer = window.setInterval(wake, 30_000);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', wake); document.removeEventListener('visibilitychange', wake); window.removeEventListener('pageshow', wake); };
   }, [refresh]);
   const pending = items.filter(i => i.status === 'review').length;
   return { items, pending, ready, error, refresh, getAccessToken };

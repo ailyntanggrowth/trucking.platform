@@ -32,3 +32,13 @@
 .empty { margin:0; color:#59616D; font-size:14px; }
 .error { background:#fff1f0; color:#8a1c20; padding:12px 14px; border:1px solid #d89898; border-radius:9px; }
 .success { background:#edf6f1; color:#275b40; padding:12px 14px; border-radius:9px; }
+
+.status { margin:0; font-size:17px; font-weight:700; color:#11151B; }
+.block { width:100%; display:grid; gap:8px; min-width:0; border-top:1px solid #eee4e7; padding-top:12px; }
+.block h4 { margin:0; font-size:15px; color:#11151B; }
+.block summary { cursor:pointer; font-weight:700; padding:6px 0; }
+.block .row { margin-bottom:0; }
+.block .fields { align-items:end; margin-top:10px; }
+.groupList { display:grid; gap:8px; max-height:360px; overflow-y:auto; }
+.qr { display:grid; gap:8px; justify-items:center; width:100%; text-align:center; }
+.qr img { background:white; max-width:100%; height:auto; border:1px solid #e3dadd; border-radius:9px; padding:8px; box-sizing:border-box; }
