@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react';
 import { completeTorreReview, createTorreUpload, dismissTorreItem, getTorreDocumentUrl, readTorreDocument } from '../lib/torre-actions';
 import type { ReviewFields, TorreItem } from '../lib/torre';
 import type { TorreController } from '../lib/use-torre';
@@ -24,6 +24,18 @@ async function shrinkPhoto(file: File): Promise<File> {
   } catch { return file; }
 }
 
+const EXTENSIONS: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+// Un archivo pegado o arrastrado a veces llega sin extensión o sin tipo: se
+// completa uno con el otro. Devuelve null si no es PDF ni foto.
+function usableFile(file: File): File | null {
+  const extension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
+  const type = EXTENSIONS[file.type] ? file.type : Object.keys(EXTENSIONS).find(k => EXTENSIONS[k] === (extension === 'jpeg' ? 'jpg' : extension));
+  if (!type) return null;
+  const name = extension === EXTENSIONS[type] || (extension === 'jpeg' && type === 'image/jpeg') ? file.name : `${file.name || 'pegado'}.${EXTENSIONS[type]}`;
+  return new File([file], name, { type });
+}
+
 export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreController; loads: LoadsController; fleet: FleetController; t: (es: string) => string }) {
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
@@ -33,12 +45,32 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
   const cancelled = torre.items.filter(i => i.status === 'cancelled');
   const done = torre.items.filter(i => i.status === 'added' || i.status === 'duplicate');
 
+  // Copiar en WhatsApp y pegar aquí (pedido explícito, 4 dic), o arrastrar.
+  const [picked, setPicked] = useState<File | null>(null), [dragging, setDragging] = useState(false);
+  const take = useCallback((files: FileList | undefined | null) => {
+    if (!files?.length) return;
+    const file = usableFile(files[0]);
+    if (!file) { setNotice({ ok: false, message: t('Eso no es un PDF ni una foto.') }); return; }
+    setPicked(file);
+    setNotice(files.length > 1 ? { ok: false, message: t('Va uno a la vez: tomé el primero.') } : null);
+  }, [t]);
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      const files = event.clipboardData?.files;
+      if (files?.length) { event.preventDefault(); take(files); return; }
+      // Pegar texto en una casilla sigue funcionando normal.
+      if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) setNotice({ ok: false, message: t('No llegó ningún archivo al pegar. Prueba arrastrándolo hasta el recuadro.') });
+    };
+    window.addEventListener('paste', paste);
+    return () => window.removeEventListener('paste', paste);
+  }, [take, t]);
+  const drop = (event: DragEvent) => { event.preventDefault(); setDragging(false); take(event.dataTransfer.files); };
+
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (reading) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const picked = fields.get('file') as File | null;
-    if (!picked || !picked.size) { setNotice({ ok: false, message: t('Escoge el PDF o la foto.') }); return; }
+    if (!picked || !picked.size) { setNotice({ ok: false, message: t('Pega o escoge el PDF o la foto.') }); return; }
     setReading(true); setNotice(null);
     try {
       const file = await shrinkPhoto(picked);
@@ -47,7 +79,7 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
       const sent = await supabaseBrowser().storage.from('ai-documents').uploadToSignedUrl(slot.path, slot.token, file, { contentType: file.type });
       if (sent.error) { setNotice({ ok: false, message: t('No se pudo subir el archivo. Vuelve a intentarlo.') }); return; }
       setNotice(await readTorreDocument(await torre.getAccessToken(), slot.path, file.name, String(fields.get('driver') || '')));
-      form.reset();
+      form.reset(); setPicked(null);
       await Promise.all([torre.refresh(), loads.refresh()]);
     } catch (e) {
       console.error(e);
@@ -81,8 +113,13 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
 
     <form className={styles.card} onSubmit={upload}>
       <h3>{t('Subir una carga')}</h3>
+      <div className={`${styles.drop} ${dragging ? styles.dragging : ''}`} onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={drop}>
+        {picked
+          ? <><strong>{picked.name}</strong><button type="button" disabled={reading} onClick={() => setPicked(null)}>{t('Cambiar')}</button></>
+          : <><strong>{t('Pega aquí (Command + V)')}</strong><span>{t('o arrastra el PDF o la foto hasta este recuadro, o escógelo:')}</span>
+            <input aria-label={t('Escoger PDF o foto')} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => { take(e.target.files); e.target.value = ''; }} /></>}
+      </div>
       <div className={styles.fields}>
-        <label>{t('PDF o foto')}<input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
         <label>{t('Chofer (como lo escriben en el grupo)')}<input name="driver" autoComplete="off" /></label>
       </div>
       <button className={styles.primary} disabled={reading}>{reading ? t('Leyendo… puede tardar un minuto') : t('Leer con IA')}</button>
@@ -95,7 +132,7 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
       <h3>{t('Por revisar')} {review.length > 0 && <span className={styles.count}>{review.length}</span>}</h3>
       {!torre.ready && !torre.error ? <p className={styles.empty}>{t('Cargando…')}</p>
         : review.length === 0 ? <p className={styles.empty}>{t('Nada pendiente.')}</p>
-        : review.map(item => <ReviewCard key={item.id} item={item} drivers={drivers} torre={torre} t={t} onSaved={saved} onOpen={() => openDocument(item.id)} onDismiss={() => dismiss(item.id)} />)}
+        : review.map(item => <ReviewCard key={item.id} item={item} who={item.driverId ? driverName(item.driverId) : item.messageText || item.extracted.driverName} drivers={drivers} torre={torre} t={t} onSaved={saved} onOpen={() => openDocument(item.id)} onDismiss={() => dismiss(item.id)} />)}
     </section>
 
     <section>
@@ -128,8 +165,8 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
   </div>;
 }
 
-function ReviewCard({ item, drivers, torre, t, onSaved, onOpen, onDismiss }: {
-  item: TorreItem; drivers: { id: string; name: string }[]; torre: TorreController; t: (es: string) => string;
+function ReviewCard({ item, who, drivers, torre, t, onSaved, onOpen, onDismiss }: {
+  item: TorreItem; who: string; drivers: { id: string; name: string }[]; torre: TorreController; t: (es: string) => string;
   onSaved: (message: string) => void; onOpen: () => void; onDismiss: () => void;
 }) {
   const x = item.extracted;
@@ -154,7 +191,9 @@ function ReviewCard({ item, drivers, torre, t, onSaved, onOpen, onDismiss }: {
   }
 
   return <form className={`${styles.card} ${styles.reviewCard}`} onSubmit={e => { e.preventDefault(); void save(false); }}>
-    <p className={styles.fileName}>{item.fileName}{item.messageText ? ` · ${item.messageText}` : ''}</p>
+    {/* De quién es la carga, en grande: es lo más importante del aviso (pedido explícito, 4 dic). */}
+    <h4 className={styles.who}><span>{t('Revisa la carga de')}</span>{who || t('No sé de quién es')}</h4>
+    <p className={styles.fileName}>{x.loadNumber ? `${t('Carga')} ${x.loadNumber} · ` : ''}{item.fileName}</p>
     <ul className={styles.reasons}>{item.reasons.map(r => <li key={r}>{r}</li>)}</ul>
     <button type="button" onClick={onOpen}>{t('Ver documento')}</button>
     <div className={styles.fields}>

@@ -11,7 +11,7 @@ import { supabaseServer } from './supabase-server';
 import { commitLoadAction, getLoadsState } from './loads-actions';
 import type { Load } from './loads';
 import { today } from './format';
-import { decide, emptyExtracted, sameNumberLoads, type Extracted, type ReviewFields, type TorreDriver, type TorreItem, type TorreStatus } from './torre';
+import { decide, emptyExtracted, matchDriver, sameNumberLoads, type Extracted, type ReviewFields, type TorreDriver, type TorreItem, type TorreStatus } from './torre';
 import { readRateConfirmation, ReadError, type DocumentMime } from './torre-ai';
 
 const BUCKET = 'ai-documents';
@@ -99,8 +99,9 @@ export async function readTorreDocument(accessToken: string, path: string, fileN
   } catch (error) {
     const reason = error instanceof ReadError ? error.message : 'La IA no pudo leer el documento.';
     // El documento no se pierde: queda para que ella lo complete a mano.
-    await save('review', emptyExtracted, [reason], null);
-    return { ok: false, message: `${reason} Quedó en "Por revisar".` };
+    const { driverId } = matchDriver(written, await torreDrivers(companyId));
+    await save('review', { ...emptyExtracted, driverId }, [reason], null);
+    return { ok: false, message: `${reason} Quedó en "Por revisar"${written ? ` (carga de ${written})` : ''}.` };
   }
 
   const [drivers, state] = await Promise.all([torreDrivers(companyId), getLoadsState(accessToken)]);
@@ -113,7 +114,8 @@ export async function readTorreDocument(accessToken: string, path: string, fileN
   }
   if (decision.status === 'review') {
     await save('review', stored, decision.reasons, null);
-    return { ok: true, message: 'Quedó en "Por revisar": no la puse en la tabla.' };
+    const who = drivers.find(d => d.id === decision.driverId)?.name || written || extracted.driverName;
+    return { ok: true, message: `${who ? `La carga de ${who}` : 'La carga'} quedó en "Por revisar": no la puse en la tabla.` };
   }
   try {
     const loadId = await addLoad(accessToken, {

@@ -9,6 +9,11 @@
 
 .card { background:white; border:1px solid #e3dadd; border-radius:12px; padding:16px; border-top:4px solid #8B102A; display:grid; gap:12px; justify-items:start; }
 .reviewCard { border-top-color:#E8B930; margin-bottom:12px; }
+.drop { width:100%; box-sizing:border-box; border:2px dashed #C5A46D; border-radius:12px; background:#FBF8F6; padding:18px; display:grid; gap:8px; justify-items:center; text-align:center; overflow-wrap:anywhere; }
+.drop span { font-size:13px; color:#59616D; }
+.dragging { background:#F5EBED; border-color:#8B102A; }
+.who { margin:0; font-size:32px; line-height:1.15; font-weight:800; color:#8B102A; overflow-wrap:anywhere; }
+.who span { display:block; font-size:13px; font-weight:700; color:#59616D; text-transform:uppercase; letter-spacing:.8px; }
 .fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; width:100%; }
 .fields input, .fields select { width:100%; min-width:0; }
 .fileName { margin:0; font-size:13px; color:#59616D; overflow-wrap:anywhere; }
