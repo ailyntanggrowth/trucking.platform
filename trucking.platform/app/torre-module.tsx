@@ -1,0 +1,177 @@
+"use client";
+import { useState, type FormEvent } from 'react';
+import { completeTorreReview, createTorreUpload, dismissTorreItem, getTorreDocumentUrl, readTorreDocument } from '../lib/torre-actions';
+import type { ReviewFields, TorreItem } from '../lib/torre';
+import type { TorreController } from '../lib/use-torre';
+import type { LoadsController } from '../lib/use-loads';
+import type { FleetController } from '../lib/use-fleet';
+import { supabaseBrowser } from '../lib/supabase-browser';
+import { dayLabel, money } from '../lib/format';
+import styles from './torre.module.css';
+
+// Las fotos del teléfono pesan mucho: se reducen antes de subirlas, sin bajar
+// tanto que se pierdan los números.
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.size < 1_500_000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
+
+export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreController; loads: LoadsController; fleet: FleetController; t: (es: string) => string }) {
+  const [reading, setReading] = useState(false);
+  const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  const drivers = fleet.state.drivers.filter(d => d.active).sort((a, b) => a.name.localeCompare(b.name));
+  const driverName = (id: string) => fleet.state.drivers.find(d => d.id === id)?.name || '—';
+  const review = torre.items.filter(i => i.status === 'review');
+  const cancelled = torre.items.filter(i => i.status === 'cancelled');
+  const done = torre.items.filter(i => i.status === 'added' || i.status === 'duplicate');
+
+  async function upload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (reading) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const picked = fields.get('file') as File | null;
+    if (!picked || !picked.size) { setNotice({ ok: false, message: t('Escoge el PDF o la foto.') }); return; }
+    setReading(true); setNotice(null);
+    try {
+      const file = await shrinkPhoto(picked);
+      const slot = await createTorreUpload(await torre.getAccessToken(), file.name);
+      if (!slot.ok || !slot.path || !slot.token) { setNotice(slot); return; }
+      const sent = await supabaseBrowser().storage.from('ai-documents').uploadToSignedUrl(slot.path, slot.token, file, { contentType: file.type });
+      if (sent.error) { setNotice({ ok: false, message: t('No se pudo subir el archivo. Vuelve a intentarlo.') }); return; }
+      setNotice(await readTorreDocument(await torre.getAccessToken(), slot.path, file.name, String(fields.get('driver') || '')));
+      form.reset();
+      await Promise.all([torre.refresh(), loads.refresh()]);
+    } catch (e) {
+      console.error(e);
+      setNotice({ ok: false, message: t('No se pudo terminar la lectura. Revisa la Torre antes de volver a subirlo.') });
+      void torre.refresh(); void loads.refresh();
+    } finally { setReading(false); }
+  }
+
+  async function openDocument(id: string) {
+    // La ventana se abre antes de esperar la respuesta; si no, el iPhone la bloquea.
+    const opened = window.open('', '_blank');
+    const result = await getTorreDocumentUrl(await torre.getAccessToken(), id).catch(() => ({ ok: false, url: '' }));
+    if (!result.ok) { opened?.close(); setNotice({ ok: false, message: t('No se pudo abrir el documento.') }); return; }
+    if (opened) opened.location.href = result.url; else window.location.href = result.url;
+  }
+
+  async function dismiss(id: string) {
+    const result = await dismissTorreItem(await torre.getAccessToken(), id).catch(() => ({ ok: false, message: t('No se pudo quitar.') }));
+    if (!result.ok) setNotice(result);
+    await torre.refresh();
+  }
+
+  async function saved(message: string) {
+    setNotice({ ok: true, message });
+    await Promise.all([torre.refresh(), loads.refresh()]);
+  }
+
+  return <div className={styles.torre}>
+    {torre.error && <div role="alert" className={styles.error}>{torre.error}</div>}
+    <p className={styles.note}>{t('Tu WhatsApp todavía no está conectado. Por ahora subes aquí el documento para probar.')}</p>
+
+    <form className={styles.card} onSubmit={upload}>
+      <h3>{t('Subir una carga')}</h3>
+      <div className={styles.fields}>
+        <label>{t('PDF o foto')}<input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" /></label>
+        <label>{t('Chofer (como lo escriben en el grupo)')}<input name="driver" autoComplete="off" /></label>
+      </div>
+      <button className={styles.primary} disabled={reading}>{reading ? t('Leyendo… puede tardar un minuto') : t('Leer con IA')}</button>
+      <p className={styles.note}>{t('Si todo se lee claro, la carga se guarda en la tabla de una vez.')}</p>
+    </form>
+
+    {notice && <div role="status" className={notice.ok ? styles.success : styles.error}>{notice.message}</div>}
+
+    <section>
+      <h3>{t('Por revisar')} {review.length > 0 && <span className={styles.count}>{review.length}</span>}</h3>
+      {!torre.ready && !torre.error ? <p className={styles.empty}>{t('Cargando…')}</p>
+        : review.length === 0 ? <p className={styles.empty}>{t('Nada pendiente.')}</p>
+        : review.map(item => <ReviewCard key={item.id} item={item} drivers={drivers} torre={torre} t={t} onSaved={saved} onOpen={() => openDocument(item.id)} onDismiss={() => dismiss(item.id)} />)}
+    </section>
+
+    <section>
+      <h3>{t('Canceladas')}</h3>
+      {cancelled.length === 0 ? <p className={styles.empty}>{t('Aquí saldrán las cancelaciones cuando conectemos el grupo de WhatsApp.')}</p>
+        : cancelled.map(item => <div key={item.id} className={styles.row}>
+          <div><strong>{item.extracted.loadNumber}</strong><span>{driverName(item.driverId)}</span></div>
+          <button onClick={() => dismiss(item.id)}>{t('Quitar')}</button>
+        </div>)}
+    </section>
+
+    <section>
+      <h3>{t('Leídas por la IA')}</h3>
+      {done.length === 0 ? <p className={styles.empty}>{t('Todavía no hay ninguna.')}</p>
+        : done.map(item => {
+          const load = loads.state.loads.find(l => l.id === item.loadId);
+          return <div key={item.id} className={styles.row}>
+            <div>
+              <strong>{load?.loadNumber || item.extracted.loadNumber}</strong>
+              <span className={item.status === 'added' ? styles.tagAdded : styles.tagRepeated}>{item.status === 'added' ? t('Puesta en la tabla') : t('Ya estaba puesta')}</span>
+              {load && <span>{driverName(load.driverId)} · {money(load.amount)} · {dayLabel(load.pickupDate)}{load.deliveryDate ? ` → ${dayLabel(load.deliveryDate)}` : ''} · {load.pickupState}-{load.deliveryState}</span>}
+            </div>
+            <div className={styles.actions}>
+              <button onClick={() => openDocument(item.id)}>{t('Ver documento')}</button>
+              <button onClick={() => dismiss(item.id)}>{t('Quitar')}</button>
+            </div>
+          </div>;
+        })}
+    </section>
+  </div>;
+}
+
+function ReviewCard({ item, drivers, torre, t, onSaved, onOpen, onDismiss }: {
+  item: TorreItem; drivers: { id: string; name: string }[]; torre: TorreController; t: (es: string) => string;
+  onSaved: (message: string) => void; onOpen: () => void; onDismiss: () => void;
+}) {
+  const x = item.extracted;
+  const [fields, setFields] = useState<ReviewFields>({
+    loadNumber: x.loadNumber, driverId: item.driverId, amount: x.totalPay,
+    pickupDate: x.pickupDate, pickupState: x.pickupState, deliveryDate: x.deliveryDate, deliveryState: x.deliveryState,
+  });
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [confirm, setConfirm] = useState(false);
+  const set = (key: keyof ReviewFields) => (e: { target: { value: string } }) => {
+    setFields(f => ({ ...f, [key]: key === 'amount' ? Number(e.target.value) : e.target.value }));
+    setConfirm(false); setError('');
+  };
+
+  async function save(force: boolean) {
+    if (busy) return; setBusy(true); setError('');
+    try {
+      const result = await completeTorreReview(await torre.getAccessToken(), item.id, fields, force);
+      if (result.ok) { onSaved(result.message); return; }
+      setError(result.message); setConfirm(Boolean(result.needsConfirm));
+    } catch (e) { console.error(e); setError(t('No se pudo guardar. Vuelve a intentarlo.')); }
+    finally { setBusy(false); }
+  }
+
+  return <form className={`${styles.card} ${styles.reviewCard}`} onSubmit={e => { e.preventDefault(); void save(false); }}>
+    <p className={styles.fileName}>{item.fileName}{item.messageText ? ` · ${item.messageText}` : ''}</p>
+    <ul className={styles.reasons}>{item.reasons.map(r => <li key={r}>{r}</li>)}</ul>
+    <button type="button" onClick={onOpen}>{t('Ver documento')}</button>
+    <div className={styles.fields}>
+      <label>{t('Número de carga')}<input value={fields.loadNumber} onChange={set('loadNumber')} /></label>
+      <label>{t('Chofer')}<select value={fields.driverId} onChange={set('driverId')}><option value="">{t('Escoge…')}</option>{drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+      <label>{t('Precio')}<input type="number" inputMode="decimal" min="0" step="0.01" value={fields.amount || ''} onChange={set('amount')} /></label>
+      <label>{t('Fecha de recogida')}<input type="date" value={fields.pickupDate} onChange={set('pickupDate')} /></label>
+      <label>{t('Estado de recogida')}<input maxLength={2} value={fields.pickupState} onChange={set('pickupState')} /></label>
+      <label>{t('Fecha de entrega')}<input type="date" value={fields.deliveryDate} onChange={set('deliveryDate')} /></label>
+      <label>{t('Estado de entrega')}<input maxLength={2} value={fields.deliveryState} onChange={set('deliveryState')} /></label>
+    </div>
+    {error && <div role="alert" className={styles.error}>{error}</div>}
+    <div className={styles.actions}>
+      {confirm
+        ? <button type="button" className={styles.primary} disabled={busy} onClick={() => void save(true)}>{t('Sí, guardarla igual')}</button>
+        : <button className={styles.primary} disabled={busy}>{busy ? t('Guardando…') : t('Guardar en la tabla')}</button>}
+      <button type="button" disabled={busy} onClick={onDismiss}>{t('Quitar')}</button>
+    </div>
+  </form>;
+}

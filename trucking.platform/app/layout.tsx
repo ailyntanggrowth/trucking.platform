@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'M&A King' },
 };
 
+// La lectura de un documento con IA (Torre de Control) puede tardar casi un minuto.
+export const maxDuration = 60;
+
 export const viewport: Viewport = {
   themeColor: '#8B102A',
 };

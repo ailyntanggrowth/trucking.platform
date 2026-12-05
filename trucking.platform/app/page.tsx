@@ -9,7 +9,7 @@ import { useSettlements } from "../lib/use-settlements";
 import { useAuth } from "../lib/use-auth";
 import { money, today } from "../lib/format";
 import { translate, type Lang } from "../lib/i18n";
-import { Truck, DollarSign, Users, Fuel as FuelIcon, FileText, ChevronRight, LogOut } from "lucide-react";
+import { Truck, DollarSign, Users, Fuel as FuelIcon, FileText, ChevronRight, LogOut, TowerControl } from "lucide-react";
 import ActiveDriversModule from "./active-drivers-module";
 import LoadsModule from "./loads-module";
 import FuelModule from "./fuel-module";
@@ -18,6 +18,8 @@ import UsersModule from "./users-module";
 import MyLoadsModule from "./my-loads-module";
 import MyInvoiceModule from "./my-invoice-module";
 import AuthGate from "./auth-gate";
+import TorreModule from "./torre-module";
+import { useTorre } from "../lib/use-torre";
 
 // Cargas y Choferes y Flota se fusionaron en una sola entrada de menú (pedido
 // directo de la dueña) —  "Mis Cargas" y
@@ -30,9 +32,10 @@ const nav = [
   {name:'Combustible',id:'combustible',icon:'04'},
   {name:'Dispatcher',id:'miinvoice',icon:'05'},
   {name:'Usuarios y Permisos',id:'usuarios',icon:'06'},
+  {name:'Torre de Control',id:'torre',icon:'07'},
   {name:'Mis Cargas',id:'miscargas',icon:'01'},
 ];
-const navIcons: Record<string, typeof Truck> = { choferes: Users, recorrido: Truck, combustible: FuelIcon, finanzas: FileText, usuarios: Users, miinvoice: DollarSign, miscargas: Truck };
+const navIcons: Record<string, typeof Truck> = { choferes: Users, recorrido: Truck, combustible: FuelIcon, finanzas: FileText, usuarios: Users, miinvoice: DollarSign, miscargas: Truck, torre: TowerControl };
 // Saludo de bienvenida (pedido explícito): nombre fijo de la marca, no el
 // nombre de la cuenta que inició sesión.
 const WELCOME_NAME = 'MARIOYANE';
@@ -73,13 +76,17 @@ export default function Home() {
   const loadsCtl = useLoads(auth.accessToken, staffData);
   const myLoads = useMyLoads(auth.accessToken, auth.status === 'ready' && realRole === 'driver');
   const settlementsCtl = useSettlements(auth.accessToken, staffData);
+  // Torre de Control (4 dic): el asistente de IA, SOLO para la dueña (el servidor
+  // también lo exige). El número rojo son las cargas que esperan su revisión.
+  const torreCtl = useTorre(auth.accessToken, auth.status === 'ready' && role === 'owner');
+  const torreBadge = torreCtl.pending > 0 ? <span className="torreBadge" aria-label={`${torreCtl.pending} por revisar`}>{torreCtl.pending}</span> : null;
   const moduleNames: Record<string,string> = Object.fromEntries(nav.map(item=>[item.id, item.name]));
   // Cada rol ve solo los módulos que le tocan — 'owner' y 'admin' ven lo
   // mismo (se ven idénticos en toda la interfaz, incluyendo Usuarios y
   // Permisos) — si por cualquier vía activeModule queda en un módulo que el
   // rol actual no puede ver, este efecto lo corrige solo.
   const moduleAccessByRole: Record<string,string[]> = {
-    owner: ['choferes','recorrido','finanzas','combustible','miinvoice','usuarios'],
+    owner: ['choferes','recorrido','finanzas','combustible','miinvoice','usuarios','torre'],
     admin: ['choferes','recorrido','finanzas','combustible','miinvoice','usuarios'],
     // Gleiby también ve la tabla de cargas de Resumen Semanal (pedido explícito, 7 oct), en modo "solo tabla": sin dinero, salarios ni edición.
     dispatcher: ['finanzas','miinvoice'],
@@ -171,7 +178,7 @@ export default function Home() {
     <aside ref={drawerRef} className={`drawer ${drawerOpen?'open':''}`} style={dragOffset!==null?{transform:`translateX(${dragOffset}px)`,transition:'none'}:undefined} onPointerDown={onDrawerPointerDown}>
       <button className="brand brandButton" onClick={()=>navigateTo(homeModule)}><div className="brandMark">M&A</div><div><strong>M&A King</strong><span>TRUCKING SERVICE</span></div></button>
       <div className="workspaceLabel">{t('OPERACIONES')}</div>
-      <nav id="main-navigation" className="navList" aria-label={t('Navegación principal')}>{visibleNav.map(item=>{ const Icon = navIcons[item.id]; return <button key={item.id} className={`navItem ${activeModule===item.id?'active':''}`} aria-current={activeModule===item.id?'page':undefined} onClick={()=>go(item.id)}><span className="navIconWrap" aria-hidden="true"><Icon size={18}/></span><span className="navItemLabel">{t(item.name)}</span><ChevronRight size={16} className="navChevron" aria-hidden="true"/></button>; })}</nav>
+      <nav id="main-navigation" className="navList" aria-label={t('Navegación principal')}>{visibleNav.map(item=>{ const Icon = navIcons[item.id]; return <button key={item.id} className={`navItem ${activeModule===item.id?'active':''}`} aria-current={activeModule===item.id?'page':undefined} onClick={()=>go(item.id)}><span className="navIconWrap" aria-hidden="true"><Icon size={18}/></span><span className="navItemLabel">{t(item.name)}</span>{item.id==='torre' && torreBadge}<ChevronRight size={16} className="navChevron" aria-hidden="true"/></button>; })}</nav>
       <div className="sidebarBottom">
         <div className="footerBrand">
           <div className="footerBrandMark">M&amp;A</div>
@@ -196,6 +203,7 @@ export default function Home() {
     </section> : <section className="content" id="main-content" tabIndex={-1} key={activeModule}>
       <nav className="miniNav" aria-label={t('Acceso rápido')}>
         <button className="miniNavItem" onClick={()=>setDrawerOpen(true)}>☰ {t('Barra')}</button>
+        {role==='owner' && activeModule!=='torre' && <button className="miniNavItem" onClick={()=>go('torre')}><TowerControl size={16} aria-hidden="true"/> <span>Torre<span className="torreExtra"> de Control</span></span>{torreBadge}</button>}
         <div className="navSpacer"/>
         <span className="dateBadge">📅 {new Intl.DateTimeFormat('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(`${today()}T12:00:00Z`))}</span>
       </nav>
@@ -204,12 +212,12 @@ export default function Home() {
           <div className="moduleHeroText">
             <p className="eyebrow">{t('MÓDULO')} {nav.find(item=>item.id===activeModule)?.icon} · M&A KING</p>
             <h1>{t(moduleNames[activeModule])}</h1>
-            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({choferes:'Los choferes activos de cada grupo.',recorrido:'El recorrido de cada chofer desde que salió de FL.',combustible:'Combustible de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.'} as Record<string,string>)[activeModule] || '')}</p>
+            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({choferes:'Los choferes activos de cada grupo.',recorrido:'El recorrido de cada chofer desde que salió de FL.',combustible:'Combustible de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.',torre:'Las cargas que lee la IA. Solo la ves tú.'} as Record<string,string>)[activeModule] || '')}</p>
           </div>
           <div className="moduleHeroImage" aria-hidden="true" />
           <span className="moduleHeroTag" aria-hidden="true">More<br/>Than Trucks<br/>A Family</span>
         </div>
-        {activeModule==='choferes' ? <ActiveDriversModule fleet={fleet} t={t}/> : activeModule==='recorrido' ? <LoadsModule loads={loadsCtl} fleet={fleet} settlements={settlementsCtl} canEdit={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} lang={lang} t={t}/> : activeModule==='finanzas' ? <SettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='usuarios' ? <UsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miscargas' ? <MyLoadsModule myLoads={myLoads} lang={lang} t={t}/> : activeModule==='miinvoice' ? <MyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
+        {activeModule==='torre' ? (role==='owner' ? <TorreModule torre={torreCtl} loads={loadsCtl} fleet={fleet} t={t}/> : null) : activeModule==='choferes' ? <ActiveDriversModule fleet={fleet} t={t}/> : activeModule==='recorrido' ? <LoadsModule loads={loadsCtl} fleet={fleet} settlements={settlementsCtl} canEdit={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} lang={lang} t={t}/> : activeModule==='finanzas' ? <SettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='usuarios' ? <UsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miscargas' ? <MyLoadsModule myLoads={myLoads} lang={lang} t={t}/> : activeModule==='miinvoice' ? <MyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
       </div>
     </section>}
 
@@ -256,6 +264,9 @@ export default function Home() {
                 .navList { display: grid; gap: 6px; }.navItem { border: 1px solid transparent; background: transparent; color: #EBD5DA; min-height: 52px; border-radius: 10px; text-align: left; padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-size: 15px; white-space:normal; transition:background 220ms ease, color 220ms ease, border-color 220ms ease, transform 180ms ease; }.navItem:hover { background: #8B102A; color: white; }.navItem.active { background:#C5A46D; color:#3A2E14; border-color:#C5A46D; font-weight:700; box-shadow:0 2px 10px rgba(0,0,0,.2); }
                 .navIconWrap { flex-shrink:0; display:grid; place-items:center; color:#C5A46D; }.navItem.active .navIconWrap { color:#3A2E14; }
                 .navItemLabel { flex:1; }
+                .miniNavItem { white-space:nowrap; }
+                @media(max-width:460px) { .torreExtra { display:none; } }
+                .torreBadge { flex:0 0 auto; background:#d93025; color:#fff; border-radius:20px; min-width:20px; height:20px; padding:0 6px; display:inline-grid; place-items:center; font-size:12px; font-weight:800; line-height:1; }
                 .navChevron { flex-shrink:0; opacity:.6; }
                 .sidebarBottom { margin-top: auto; padding-top: 32px; display:grid; gap:14px; }
                 .footerBrand { display:flex; align-items:center; gap:10px; border-top:1px solid #8F4F5B; padding-top:20px; }
