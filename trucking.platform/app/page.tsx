@@ -26,13 +26,13 @@ import { useTorre } from "../lib/use-torre";
 // "Mi Invoice" son módulos aparte (no la misma pantalla con datos filtrados
 // visualmente) — cada uno pide sus propios datos ya acotados del servidor.
 const nav = [
-  {name:'Choferes Activos',id:'choferes',icon:'01'},
+  {name:'Torre de Control',id:'torre',icon:'01'},
   {name:'Recorrido de cada chofer',id:'recorrido',icon:'02'},
   {name:'Resumen Semanal',id:'finanzas',icon:'03'},
   {name:'Combustible',id:'combustible',icon:'04'},
   {name:'Dispatcher',id:'miinvoice',icon:'05'},
-  {name:'Usuarios y Permisos',id:'usuarios',icon:'06'},
-  {name:'Torre de Control',id:'torre',icon:'07'},
+  {name:'Choferes Activos',id:'choferes',icon:'06'},
+  {name:'Usuarios y Permisos',id:'usuarios',icon:'07'},
   {name:'Mis Cargas',id:'miscargas',icon:'01'},
 ];
 const navIcons: Record<string, typeof Truck> = { choferes: Users, recorrido: Truck, combustible: FuelIcon, finanzas: FileText, usuarios: Users, miinvoice: DollarSign, miscargas: Truck, torre: TowerControl };
@@ -59,14 +59,13 @@ export default function Home() {
   // pagado — solo Dueño/Administrador.
   const canEditLoads = role === 'owner' || role === 'admin';
   // No hay Dashboard: la dueña lo eliminó por sentirse repetido con lo que ya
-  // muestran los módulos. "Casa" es el primer módulo del menú (3 dic): Choferes
-  // Activos para dueña/administrador, Resumen Semanal para la dispatcher (que
-  // no ve los dos primeros) y Mis Cargas para un chofer.
-  // La cuenta de la dueña (pedido explícito, 3 dic): su "casa" es el Resumen
-  // Semanal, donde anota las cargas cada día, y al abrir el sistema entra ahí
-  // directo (efecto de abajo). Los demás siguen igual.
+  // muestran los módulos. "Casa": Choferes Activos para el administrador,
+  // Resumen Semanal para la dispatcher y Mis Cargas para un chofer.
+  // La cuenta de la dueña (pedido explícito, 5 dic): su "casa" es la Torre de
+  // Control, el primer módulo, y al abrir el sistema entra ahí directo (efecto
+  // de abajo). Los demás siguen igual.
   const isOwnerHome = role === 'owner';
-  const homeModule = isDriver ? 'miscargas' : role === 'dispatcher' || isOwnerHome ? 'finanzas' : 'choferes';
+  const homeModule = isDriver ? 'miscargas' : isOwnerHome ? 'torre' : role === 'dispatcher' ? 'finanzas' : 'choferes';
   // El servidor valida la sesión y el rol en cada llamada (lib/auth-guard.ts):
   // los datos de la compañía solo se piden cuando hay sesión activa y el rol es de personal
   // (dueño, administrador, dispatcher). Un chofer solo pide sus propias cargas.
@@ -100,7 +99,7 @@ export default function Home() {
     if (auth.status!=='ready') { openedHome.current = false; return; }
     if (openedHome.current || !isOwnerHome) return;
     openedHome.current = true;
-    setActiveModule(current => current ?? 'finanzas');
+    setActiveModule(current => current ?? 'torre');
   }, [auth.status, isOwnerHome]);
   useEffect(() => {
     if (auth.status!=='ready' || !activeModule) return;
