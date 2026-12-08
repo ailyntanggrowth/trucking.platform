@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { splitTripsAtPayments,
   computeMarioSettlements, dispatcherCommissionDetail, invoiceNumberFor,
-  weekStartOf, weekRange, isWeekLocked, fuelWeekStartOf, invoicePeriodLabel, type SettlementConfig,
+  weekStartOf, weekRange, isWeekLocked, fuelWeekStartOf, invoicePeriodLabel, truckInsuranceLines, type SettlementConfig,
 } from '../lib/settlements';
 import { isOfficial, LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, type Load, type LoadAction, type LoadStatus, type PaymentStatus, computeDriverTrips } from '../lib/loads';
 import { computeWeeklyFuelSummary } from '../lib/fuel';
@@ -189,7 +189,11 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   const marioCutOo = summaryGroups
     .filter(g => g.group === 'Owner Operators')
     .reduce((s, g) => s + g.rows.reduce((s2, l) => s2 + l.amount * state.config.ownerOperatorCutPct, 0), 0);
-  const dineroQueQueda = cargasRealizadas - combustibleMario - pagoAChoferes - roturas + marioCutOo;
+  // Seguro de camiones: $375 por cada chofer de Mario que sale en la tabla de
+  // esta semana, con tope de $1,500 por mes (ver truckInsuranceLines).
+  const seguroLines = truckInsuranceLines(fleet.state.drivers, loads.state.loads, weekStart);
+  const seguroTotal = seguroLines.reduce((s, l) => s + l.amount, 0);
+  const dineroQueQueda = cargasRealizadas - combustibleMario - pagoAChoferes - roturas + marioCutOo - seguroTotal;
   const driverNameFor = (id: string) => fleet.state.drivers.find(d => d.id === id)?.name || t('Chofer eliminado');
 
   async function addManualSalary(event: FormEvent<HTMLFormElement>) {
@@ -392,6 +396,9 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <div className={styles.statCard} data-tone="green">
           <span className={styles.statIcon} aria-hidden="true"><Percent size={16} /></span><span className={styles.statLabel}>{t('Corte de Mario (Owner Operators, 12%)')}</span><strong>{ready2 ? money(marioCutOo) : '—'}</strong>
         </div>
+        {seguroLines.length > 0 && <div className={styles.statCard} data-tone="red">
+          <span className={styles.statIcon} aria-hidden="true"><ShieldCheck size={16} /></span><span className={styles.statLabel}>{t('Seguro de camiones')}</span><strong>{ready2 ? money(seguroTotal) : '—'}</strong>
+        </div>}
       </div>
 
       {/* Pedido explícito: que el detalle de Salarios salga también al
@@ -415,6 +422,18 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <h3>{t('De qué es el dinero de Roturas o Mantenimiento de esta semana')}</h3>
         <ul className={styles.plainList}>
           {weekManualRepairs.map(m => <li key={m.id}><span>{m.description}{m.driverId ? ` · ${driverNameFor(m.driverId)}` : ''}{m.notes ? ` · ${m.notes}` : ''}</span><b>{money(m.amount)}</b></li>)}
+        </ul>
+      </div>}
+
+      {/* Seguro de camiones (pedido explícito, 7 dic): tabla aparte con $375
+          por cada chofer de Mario de esta semana ($1,500 al mes ÷ 4, con tope
+          de $1,500 por mes). Va dentro de la captura para que salga también
+          en la imagen/PDF. */}
+      {ready2 && seguroLines.length > 0 && <div className={styles.salaryDetail}>
+        <h3>{t('Seguro de camiones de esta semana')}</h3>
+        <ul className={styles.plainList}>
+          {seguroLines.map(l => <li key={l.driverId}><span>{l.driverName}{l.capped ? ` · ${t('ya completó $1,500 este mes')}` : ''}</span><b>{money(l.amount)}</b></li>)}
+          <li><span><b>{t('Total')} ({seguroLines.length} {t('choferes')})</b></span><b>{money(seguroTotal)}</b></li>
         </ul>
       </div>}
 

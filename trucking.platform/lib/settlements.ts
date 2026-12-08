@@ -135,6 +135,39 @@ export type SettlementAction =
   | { type: 'deleteManualRepair'; id: string };
 
 // Número de invoice del despachador (pedido explícito): invoice #41 cerró el
+// Seguro de camiones (pedido explícito, 7 dic 2026): Mario paga $1,500 al mes
+// por camión. El resumen se manda una vez a la semana, así que a cada chofer
+// de Mario que sale en la tabla de la semana (por fecha de ENTREGA) se le resta
+// $1,500 / 4 = $375 del "Dinero que queda". TOPE: nunca más de $1,500 por
+// chofer en un mismo mes — la semana pertenece al mes en que cae su lunes de
+// cierre, y un mes de 5 lunes no cobra el 5.º. Solo cuenta desde la semana del
+// 1 de diciembre de 2026; las anteriores no cambian. Es aparte del descuento
+// de $500 que ella le hace a mano a cada chofer en su propio resumen.
+export const TRUCK_INSURANCE_MONTHLY = 1500;
+export const TRUCK_INSURANCE_WEEKLY = TRUCK_INSURANCE_MONTHLY / 4;
+export const TRUCK_INSURANCE_FROM = '2026-12-01';
+const shiftDay = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+export type TruckInsuranceLine = { driverId: string; driverName: string; amount: number; capped: boolean };
+export function truckInsuranceLines(drivers: Driver[], loads: Load[], weekStart: string): TruckInsuranceLine[] {
+  if (weekStart < TRUCK_INSURANCE_FROM) return [];
+  const monthOf = (ws: string) => shiftDay(ws, 6).slice(0, 7); // el lunes de cierre
+  const inTable = (driverId: string, ws: string) => {
+    const we = shiftDay(ws, 7);
+    return loads.some(l => l.driverId === driverId && isOfficial(l) && l.status !== 'Cancelada' && l.status !== 'Reemplazada' && l.deliveryDate >= ws && l.deliveryDate < we);
+  };
+  const month = monthOf(weekStart);
+  const earlier: string[] = [];
+  for (let ws = shiftDay(weekStart, -7); ws >= TRUCK_INSURANCE_FROM && monthOf(ws) === month; ws = shiftDay(ws, -7)) earlier.push(ws);
+  return drivers
+    .filter(d => d.group === 'Mario' && inTable(d.id, weekStart))
+    .map(d => {
+      const alreadyPaid = earlier.filter(ws => inTable(d.id, ws)).length * TRUCK_INSURANCE_WEEKLY;
+      const amount = Math.max(0, Math.min(TRUCK_INSURANCE_WEEKLY, TRUCK_INSURANCE_MONTHLY - alreadyPaid));
+      return { driverId: d.id, driverName: d.name, amount, capped: amount < TRUCK_INSURANCE_WEEKLY };
+    })
+    .sort((a, b) => a.driverName.localeCompare(b.driverName, 'es', { numeric: true, sensitivity: 'base' }));
+}
+
 // 31 de agosto de 2026 — de ahí se cuenta hacia adelante o hacia atrás, una
 // semana = un número, sin importar cuántas cargas tenga.
 const INVOICE_ANCHOR_WEEK_START = '2026-08-24';
