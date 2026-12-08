@@ -118,6 +118,9 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
         {picked
           ? <><strong>{picked.name}</strong><button type="button" disabled={reading} onClick={() => setPicked(null)}>{t('Cambiar')}</button></>
           : <><strong>{t('Pega aquí (Command + V)')}</strong><span>{t('o arrastra el PDF o la foto hasta este recuadro, o escógelo:')}</span>
+            {/* Solo en teléfono/tableta (pedido explícito, 8 dic): el iPhone únicamente muestra "Pegar" sobre una casilla editable, no sobre un recuadro. */}
+            <div className={styles.pasteSlot} role="textbox" aria-label={t('Mantén presionado aquí y toca Pegar')} contentEditable suppressContentEditableWarning inputMode="none" spellCheck={false} autoCorrect="off" autoCapitalize="off"
+              onBeforeInput={e => e.preventDefault()} onPaste={e => e.preventDefault()} onDrop={e => e.preventDefault()}>{t('Mantén presionado aquí y toca Pegar')}</div>
             <input aria-label={t('Escoger PDF o foto')} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => { take(e.target.files); e.target.value = ''; }} /></>}
       </div>
       <div className={styles.fields}>
