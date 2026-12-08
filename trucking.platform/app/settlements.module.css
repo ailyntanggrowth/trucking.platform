@@ -126,7 +126,7 @@
 @media print {
   .settlements > *:not(.summaryCapture) { display:none !important; }
   .summaryCapture { background:none; padding:0; }
-  .summaryGroupHeader,.summaryTable,.statCards,.moneyCard { page-break-inside:avoid; break-inside:avoid; }
+  .summaryGroupHeader,.summaryTable,.statCards,.moneyCard,.salaryDetail { page-break-inside:avoid; break-inside:avoid; }
   .summaryTable { font-size:13px; }
   .statCards { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .rowMenuCol,.noPrint { display:none !important; }
