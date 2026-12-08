@@ -54,8 +54,12 @@
 .negative { color:#a12b2b; }
 .rowDetail { background:white; border:1px solid #e3dadd; border-top:4px solid #8B102A; border-radius:12px; padding:16px; margin:12px 0; }
 .rowDetail h3 { margin-top:0; }
-.salaryDetail { background:#fff; border:1px solid #e3dadd; border-radius:10px; padding:12px 14px; margin:14px 0; }
-.salaryDetail h3 { margin:0 0 4px; font-size:14px; }
+.salaryDetail { --tone:#8B102A; --tone-soft:#F7ECEE; background:#fff; border:1px solid #e3dadd; border-left:6px solid var(--tone); border-radius:10px; padding:14px 16px; margin:24px 0; }
+.salaryDetail[data-tone=roturas] { --tone:#b36b00; --tone-soft:#FDF0DA; }
+.salaryDetail[data-tone=seguro] { --tone:#1e4e8c; --tone-soft:#E1EBFB; }
+.salaryDetail h3 { margin:0 0 6px; font-size:18px; color:var(--tone); }
+.salaryDetail .plainList li { font-size:16px; }
+.salaryDetail .plainList li.detailTotal { font-size:20px; font-weight:800; background:var(--tone-soft); color:var(--tone); border-top:2px solid var(--tone); margin-top:10px; padding:12px 10px; border-radius:6px; }
 
 .chartSection { background:white; border:1px solid #e3dadd; border-radius:12px; padding:16px; margin:18px 0; }
 .chartSection h3 { margin:0 0 14px; font-size:15px; }

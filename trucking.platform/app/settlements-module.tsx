@@ -406,7 +406,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
           detalle de Salarios", que queda FUERA de esta captura y nunca se
           imprimía. Va siempre visible aquí (no detrás de un botón) para que
           la tabla y el PDF ya traigan de quiénes son los $ de Salarios. */}
-      {ready2 && (marioPaidLines.length > 0 || dispatcherPaymentsThisWeek.length > 0 || weekManualSalaries.length > 0) && <div className={styles.salaryDetail}>
+      {ready2 && (marioPaidLines.length > 0 || dispatcherPaymentsThisWeek.length > 0 || weekManualSalaries.length > 0) && <div className={styles.salaryDetail} data-tone="salarios">
         <h3>{t('De quiénes son los Salarios de esta semana')}</h3>
         <ul className={styles.plainList}>
           {marioPaidLines.map(m => <li key={m.driverId}><span>{m.driverName}{m.trip ? ` · ${m.trip}` : ''}</span><b>{money(m.amount)}</b></li>)}
@@ -418,7 +418,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
       {/* Pedido explícito (14 oct): que el PDF también diga de qué es el dinero
           de Roturas o Mantenimiento, igual que ya dice de quiénes son los
           Salarios. Mismo bloque y mismo estilo, dentro de la captura. */}
-      {ready2 && weekManualRepairs.length > 0 && <div className={styles.salaryDetail}>
+      {ready2 && weekManualRepairs.length > 0 && <div className={styles.salaryDetail} data-tone="roturas">
         <h3>{t('De qué es el dinero de Roturas o Mantenimiento de esta semana')}</h3>
         <ul className={styles.plainList}>
           {weekManualRepairs.map(m => <li key={m.id}><span>{m.description}{m.driverId ? ` · ${driverNameFor(m.driverId)}` : ''}{m.notes ? ` · ${m.notes}` : ''}</span><b>{money(m.amount)}</b></li>)}
@@ -429,11 +429,11 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
           por cada chofer de Mario de esta semana ($1,500 al mes ÷ 4, con tope
           de $1,500 por mes). Va dentro de la captura para que salga también
           en la imagen/PDF. */}
-      {ready2 && seguroLines.length > 0 && <div className={styles.salaryDetail}>
+      {ready2 && seguroLines.length > 0 && <div className={styles.salaryDetail} data-tone="seguro">
         <h3>{t('Seguro de camiones de esta semana')}</h3>
         <ul className={styles.plainList}>
           {seguroLines.map(l => <li key={l.driverId}><span>{l.driverName}{l.capped ? ` · ${t('ya completó $1,500 este mes')}` : ''}</span><b>{money(l.amount)}</b></li>)}
-          <li><span><b>{t('Total')} ({seguroLines.length} {t('choferes')})</b></span><b>{money(seguroTotal)}</b></li>
+          <li className={styles.detailTotal}><span>{t('Total')} ({seguroLines.length} {t('choferes')})</span><b>{money(seguroTotal)}</b></li>
         </ul>
       </div>}
 
