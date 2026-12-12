@@ -52,6 +52,10 @@ export function matchDriver(written: string, drivers: TorreDriver[]): { driverId
   const wanted = plain(written.replace(/[.,;:!¡?¿]+/g, ' '));
   if (!wanted) return { driverId: '', reason: 'No se sabe el chofer.' };
   const single = !wanted.includes(' ');
+  // Un apodo que ella puso (o el alias de la tarjeta) manda sobre el nombre de pila de otro
+  // chofer: con "Jose" = Jose Cruz, "Jose" ya no se confunde con Jose Castro Gil.
+  const byAlias = drivers.filter(d => d.active && d.alias.split(',').map(plain).filter(Boolean).includes(wanted));
+  if (byAlias.length === 1) return { driverId: byAlias[0].id, reason: '' };
   const found = drivers.filter(d => {
     if (!d.active) return false;
     const names = [d.name, ...d.alias.split(',')].map(plain).filter(Boolean);

@@ -52,23 +52,31 @@ const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerC
 // frase más larga ("Carlos 2" antes que "Carlos"). Si salen varios, no se adivina.
 export function findDrivers(text: string, drivers: TorreDriver[]): string[] {
   const phrases = new Map<string, Set<string>>();
-  const add = (phrase: string, id: string) => {
+  // Los apodos que ella puso mandan sobre el nombre de pila de otro chofer
+  // ("Jose" = Jose Cruz, aunque también exista Jose Castro Gil).
+  const aliasPhrases = new Map<string, Set<string>>();
+  const add = (phrase: string, id: string, explicit = false) => {
     if (!phrase) return;
-    if (!phrases.has(phrase)) phrases.set(phrase, new Set());
-    phrases.get(phrase)!.add(id);
+    for (const map of explicit ? [phrases, aliasPhrases] : [phrases]) {
+      if (!map.has(phrase)) map.set(phrase, new Set());
+      map.get(phrase)!.add(id);
+    }
   };
   for (const d of drivers) {
     if (!d.active) continue;
-    for (const name of [d.name, ...d.alias.split(',')]) add(plain(name), d.id);
+    add(plain(d.name), d.id);
+    for (const alias of d.alias.split(',')) add(plain(alias), d.id, true);
     const parts = plain(d.name).split(' ');
     if (parts.length > 1 && parts[0].length >= 3) add(parts[0], d.id);
+    // "Jose Castro" (sin el segundo apellido) es de Jose Castro Gil, no de quien tenga el apodo "Jose".
+    if (parts.length > 2 && parts[0].length >= 3) add(`${parts[0]} ${parts[1]}`, d.id);
   }
   const words = plain(text).split(' ').filter(Boolean);
   const found = new Set<string>();
   for (let i = 0; i < words.length;) {
     let used = 1;
     for (let length = Math.min(4, words.length - i); length > 0; length--) {
-      const ids = phrases.get(words.slice(i, i + length).join(' '));
+      const phrase = words.slice(i, i + length).join(' '); const ids = aliasPhrases.get(phrase) ?? phrases.get(phrase);
       if (ids) { ids.forEach(id => found.add(id)); used = length; break; }
     }
     i += used;
