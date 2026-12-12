@@ -233,8 +233,11 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             {(isLazaro || isOwnerOperator) && canEdit && <p className={styles.tripPaidLine}>
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
+            {/* Owner Operators (pedido explícito, 12 dic): total de cargas − 12% de Mario = lo que le queda al chofer.
+                Sin combustible (no tiene tarjeta). Sale también en el viaje que sigue en curso. */}
+            {isOwnerOperator && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(settlements.state.config.ownerOperatorCutPct * 1000) / 10}% ({t('Mario')}):</b> −{money(marioCut)} <span className={styles.tripDivider}>=</span> <b>{t('Le queda al chofer:')} {money(gross - marioCut)}</b></p>}
             {canMarkThis && <>
-              {splitPct !== null
+              {isOwnerOperator ? null : splitPct !== null
                 ? <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(splitPct * 1000) / 10}%:</b> −{money(gross * splitPct)} <span className={styles.tripDivider}>=</span> <b>{money(gross * (1 - splitPct))}</b></p>
                 : <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{isMario ? t('Salario estimado:') : t('Debe a Mario (12%):')}</b> {money(amountForMarking)}</p>}
               {isPaid && <p className={styles.tripPaidLine}>✅ {t('Pagado:')} {money(mark!.amountPaid)}
