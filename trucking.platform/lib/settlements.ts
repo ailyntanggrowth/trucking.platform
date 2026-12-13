@@ -441,7 +441,7 @@ export function computeOwnerOperatorSettlements(
 // no la paga a tiempo, no se pierde — simplemente cae sola en el invoice de
 // la semana en que sí llegue el pago, gracias a que se agrupa por paidAt.
 //
-// La dispatcher no tiene acceso a Contabilidad y Pagos (solo Cargas, Chat y
+// La dispatcher no tiene acceso a Contabilidad y Pagos (solo Cargas y
 // su Invoice) — por eso este detalle por carga vive aquí también: sin él no
 // tendría cómo comprobar que el total de su comisión es correcto más que
 // sumando a mano en Cargas (pedido explícito de la dueña).

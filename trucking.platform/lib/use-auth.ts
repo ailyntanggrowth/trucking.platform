@@ -112,8 +112,8 @@ export function useAuth() {
     return () => { clearTimeout(watchdog); sub.subscription.unsubscribe(); };
   }, [loadProfile]);
 
-  // useCallback con deps [] es crítico aquí: use-chat.ts y use-my-loads.ts
-  // reciben accessToken como dependencia de sus propios useEffect/useCallback.
+  // useCallback con deps [] es crítico aquí: use-my-loads.ts
+  // recibe accessToken como dependencia de sus propios useEffect/useCallback.
   // Si esta función cambiara de referencia en cada render (como antes, al
   // ser una función plana redefinida cada vez), esos efectos se disparan de
   // nuevo en cada render → nuevo estado → nuevo render → loop infinito de
