@@ -34,15 +34,22 @@ assert.throws(()=>run({type:'assign',driverId:'d1',truckId:'t1',trailerId:'',rea
 run({type:'document',record:{ownerKind:'drivers',ownerId:'d2',type:'Licencia',issued:'2025-01-01',expires:'2026-09-01',reviewed:true,notes:'',filename:'test.pdf',file:new Blob(['%PDF-test'],{type:'application/pdf'})}});
 assert.equal(state.documents[0].reviewed,false);
 assert.equal(documentStatus(state.documents[0],'2026-09-04'),'Vencido');
-assert.ok(fleetAlerts(state,'2026-09-04').some(a=>a.title==='Documento vencido'));
-run({type:'reviewDocument',id:state.documents[0].id,reviewed:true,reason:'Comprobado'});
-assert.equal(state.documents[0].reviewedAt,now);
-assert.equal(documentStatus(state.documents[0],'2026-09-04'),'Vencido');
+// Regla actual: los documentos de chofer (licencia) no generan alertas; solo los de camión/trailer.
+const licenseId=state.documents[0].id;
+assert.ok(!fleetAlerts(state,'2026-09-04').some(a=>a.id===`expiry-${licenseId}`||a.id===`review-${licenseId}`));
+run({type:'document',record:{ownerKind:'trucks',ownerId:'t1',type:'Seguro',issued:'2025-01-01',expires:'2026-09-01',reviewed:false,notes:'',filename:'seguro.pdf',file:new Blob(['%PDF-test'],{type:'application/pdf'})}});
+const insurance=state.documents.find(d=>d.ownerKind==='trucks'&&d.type==='Seguro');
+assert.ok(fleetAlerts(state,'2026-09-04').some(a=>a.id===`expiry-${insurance.id}`&&a.title==='Documento vencido'));
+assert.ok(fleetAlerts(state,'2026-09-04').some(a=>a.id===`review-${insurance.id}`));
+run({type:'reviewDocument',id:licenseId,reviewed:true,reason:'Comprobado'});
+const license=()=>state.documents.find(d=>d.id===licenseId);
+assert.equal(license().reviewedAt,now);
+assert.equal(documentStatus(license(),'2026-09-04'),'Vencido');
 assert.throws(()=>run({type:'warningDays',days:-1}),/365/);
 run({type:'assign',driverId:'d2',truckId:'t1',trailerId:'',reason:'Prueba delete'});
 assert.throws(()=>run({type:'delete',kind:'drivers',id:'d2',reason:'Sobra'}),/Finaliza/);
 run({type:'end',id:assignmentFor(state,'drivers','d2').id,reason:'Fin prueba'});
-const docId=state.documents[0].id;
+const docId=licenseId;
 run({type:'delete',kind:'drivers',id:'d2',reason:'Ya no se necesita'});
 assert.ok(!state.drivers.some(d=>d.id==='d2'));
 assert.ok(!state.documents.some(d=>d.id===docId));
