@@ -40,6 +40,24 @@ export async function getWaOverview(accessToken: string): Promise<WaOverview> {
   return overview;
 }
 
+// Letrero rojo de la Torre de Control: ¿está caída la conexión con WhatsApp?
+// Solo avisa si ella tiene WhatsApp encendido; si lo apagó a propósito, no hay letrero.
+export type WaAlert = { down: boolean; message: string };
+export async function getWaAlert(accessToken: string): Promise<WaAlert> {
+  const { companyId } = await owner(accessToken);
+  const { data, error } = await supabaseServer().from('ai_wa_settings').select('enabled').eq('company_id', companyId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.enabled) return { down: false, message: '' };
+  if (!evolutionConfigured()) return { down: true, message: 'WhatsApp no está conectado: faltan en Vercel la dirección y la contraseña del mensajero.' };
+  try {
+    const state = await waState();
+    if (state === 'open') return { down: false, message: '' };
+    return { down: true, message: state === 'connecting'
+      ? 'WhatsApp se está reconectando: mientras tanto no se leen los mensajes de los grupos.'
+      : 'WhatsApp está desconectado: no se están leyendo los mensajes de los grupos. Abre la parte de WhatsApp y toca "Conectar WhatsApp".' };
+  } catch (error) { return { down: true, message: `WhatsApp no está conectado. ${problem(error)}` }; }
+}
+
 // Dirección publicada de la plataforma, que es adonde el mensajero debe avisar.
 function platformUrl(): string {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || headers().get('x-forwarded-host') || headers().get('host') || '';

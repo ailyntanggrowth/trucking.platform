@@ -8,6 +8,7 @@ import type { FleetController } from '../lib/use-fleet';
 import { supabaseBrowser } from '../lib/supabase-browser';
 import { dayLabel, money } from '../lib/format';
 import TorreWhatsApp from './torre-whatsapp';
+import TorreWaAlert from './torre-wa-alert';
 import styles from './torre.module.css';
 
 // Las fotos del teléfono pesan mucho: se reducen antes de subirlas, sin bajar
@@ -109,6 +110,7 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
   }
 
   return <div className={styles.torre}>
+    <TorreWaAlert getAccessToken={torre.getAccessToken} t={t} />
     {torre.error && <div role="alert" className={styles.error}>{torre.error}</div>}
     <TorreWhatsApp getAccessToken={torre.getAccessToken} drivers={drivers} t={t} />
 

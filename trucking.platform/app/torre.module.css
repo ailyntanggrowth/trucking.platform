@@ -43,3 +43,4 @@
 .groupList { display:grid; gap:8px; max-height:360px; overflow-y:auto; }
 .qr { display:grid; gap:8px; justify-items:center; width:100%; text-align:center; }
 .qr img { background:white; max-width:100%; height:auto; border:1px solid #e3dadd; border-radius:9px; padding:8px; box-sizing:border-box; }
+.waDown { background:#a12b2b; color:white; padding:12px 14px; border-radius:9px; font-weight:700; font-size:15px; }
