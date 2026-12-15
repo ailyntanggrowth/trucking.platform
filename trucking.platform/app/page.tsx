@@ -20,6 +20,7 @@ import MyInvoiceModule from "./my-invoice-module";
 import AuthGate from "./auth-gate";
 import TorreModule from "./torre-module";
 import { useTorre } from "../lib/use-torre";
+import { listCompanies, switchCompany, type CompanyList } from "../lib/company-actions";
 
 // Cargas y Choferes y Flota se fusionaron en una sola entrada de menú (pedido
 // directo de la dueña) —  "Mis Cargas" y
@@ -51,6 +52,24 @@ export default function Home() {
   // pantalla, solo si quien entró es dueña/administradora, y solo para el rol
   // dispatcher (el de chofer pide datos propios que esta cuenta no tiene).
   const realRole = auth.profile?.role;
+  // Selector de compañía (solo la dueña, 15 dic 2026): M&A King y Five Star.
+  const [companyList,setCompanyList] = useState<CompanyList|null>(null);
+  const [switchingCompany,setSwitchingCompany] = useState(false);
+  const [companyError,setCompanyError] = useState('');
+  useEffect(()=>{
+    if(auth.status!=='ready' || auth.profile?.role!=='owner' || !auth.accessToken) return;
+    let cancelled=false;
+    auth.accessToken().then(tk=>listCompanies(tk)).then(l=>{ if(!cancelled) setCompanyList(l); }).catch(()=>{});
+    return ()=>{ cancelled=true; };
+  },[auth.status,auth.profile?.role,auth.accessToken]);
+  const activeCompany = companyList?.companies.find(c=>c.id===companyList.activeId);
+  const inOtherCompany = !!companyList && companyList.activeId!==companyList.ownId;
+  async function changeCompany(id:string){
+    if(!auth.accessToken || !companyList || id===companyList.activeId) return;
+    setSwitchingCompany(true); setCompanyError('');
+    try{ await switchCompany(await auth.accessToken(),id); window.location.reload(); }
+    catch(e){ setCompanyError((e as Error).message); setSwitchingCompany(false); }
+  }
   const previewAsDispatcher = (realRole === 'owner' || realRole === 'admin') && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('verComo') === 'dispatcher';
   const role = previewAsDispatcher ? 'dispatcher' : realRole;
   const isDriver = role === 'driver';
@@ -184,6 +203,7 @@ export default function Home() {
           <div><strong>M&amp;A King</strong><span>{t('TRUCKING SERVICE')}</span></div>
         </div>
         <p className="footerTagline">{t('DISCIPLINA EN CADA MILLA')}</p>
+        {realRole==='owner' && companyList && companyList.companies.length>1 && <label className="companyPicker"><span>{t('COMPAÑÍA')}</span><select value={companyList.activeId} disabled={switchingCompany} onChange={e=>void changeCompany(e.target.value)}>{companyList.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>{companyError && <em>{companyError}</em>}</label>}
         {(realRole==='owner' || realRole==='admin') && !previewAsDispatcher && <button className="signOutBtn" style={{marginBottom:8}} onClick={()=>{window.location.href=window.location.pathname+'?verComo=dispatcher';}}>👁 {t('Ver como Gleiby')}</button>}
         <button className="signOutBtn" onClick={()=>void auth.signOut()}><LogOut size={16}/> {t('Cerrar sesión')}</button>
       </div>
@@ -203,13 +223,14 @@ export default function Home() {
       <nav className="miniNav" aria-label={t('Acceso rápido')}>
         <button className="miniNavItem" onClick={()=>setDrawerOpen(true)}>☰ {t('Barra')}</button>
         {role==='owner' && activeModule!=='torre' && <button className="miniNavItem" onClick={()=>go('torre')}><TowerControl size={16} aria-hidden="true"/> <span>Torre<span className="torreExtra"> de Control</span></span>{torreBadge}</button>}
+        {inOtherCompany && activeCompany && <span className="companyBadge">🏢 {activeCompany.name}</span>}
         <div className="navSpacer"/>
         <span className="dateBadge">📅 {new Intl.DateTimeFormat('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(`${today()}T12:00:00Z`))}</span>
       </nav>
       <div className="moduleView">
         <div className="moduleHero">
           <div className="moduleHeroText">
-            <p className="eyebrow">{t('MÓDULO')} {nav.find(item=>item.id===activeModule)?.icon} · M&A KING</p>
+            <p className="eyebrow">{t('MÓDULO')} {nav.find(item=>item.id===activeModule)?.icon} · {inOtherCompany && activeCompany ? activeCompany.name.toUpperCase() : 'M&A KING'}</p>
             <h1>{t(moduleNames[activeModule])}</h1>
             <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({choferes:'Los choferes activos de cada grupo.',recorrido:'El recorrido de cada chofer desde que salió de FL.',combustible:'Combustible de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.',torre:'Las cargas que lee la IA. Solo la ves tú.'} as Record<string,string>)[activeModule] || '')}</p>
           </div>
@@ -274,6 +295,12 @@ export default function Home() {
                 .footerTagline { margin:0; font-size:11px; letter-spacing:2px; color:#D8B7BF; padding-bottom:6px; border-bottom:2px solid #8B102A; display:inline-block; }
                 .signOutBtn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; border-radius:10px; font-weight:700; font-size:14px; }
                 .signOutBtn:hover { background:rgba(255,255,255,.14); }
+                .companyPicker { display:grid; gap:6px; margin-bottom:8px; }
+                .companyPicker span { font-size:10px; letter-spacing:1.5px; color:#D8B7BF; }
+                .companyPicker select { width:100%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; border-radius:10px; padding:9px 10px; font-weight:700; font-size:14px; }
+                .companyPicker select option { color:#222; }
+                .companyPicker em { font-size:12px; color:#ffb4a9; font-style:normal; }
+                .companyBadge { background:#C5A46D; color:#3a2a08; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:800; }
 
                 .content { max-width: 1920px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 48px) 40px; animation:enterPanel 320ms ease-out; }
                 @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap');

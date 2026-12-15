@@ -5,6 +5,7 @@
 // es para 'owner' y 'admin' — la única protección es que un 'admin' no puede
 // tocar la cuenta del 'owner' (cambiarle el rol, desactivarla ni borrarla).
 import { supabaseServer } from './supabase-server';
+import { resolveActiveCompany } from './active-company';
 import type { Profile, Role } from './users';
 
 async function callerId(accessToken: string): Promise<string> {
@@ -24,7 +25,7 @@ async function requireManageUsers(accessToken: string): Promise<{ id: string; ro
   const { data, error } = await supabase.from('profiles').select('role, company_id, active').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data || data.active === false || (data.role !== 'owner' && data.role !== 'admin')) throw new Error('No tienes permiso para administrar Usuarios y Permisos.');
-  return { id, role: data.role as Role, companyId: data.company_id as string };
+  return { id, role: data.role as Role, companyId: await resolveActiveCompany(data.role as Role, data.company_id as string) };
 }
 
 // Además de proteger al dueño, la cuenta a modificar tiene que ser de la MISMA

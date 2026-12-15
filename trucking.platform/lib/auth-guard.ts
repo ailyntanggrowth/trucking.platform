@@ -1,5 +1,6 @@
 import 'server-only';
 import { supabaseServer } from './supabase-server';
+import { resolveActiveCompany } from './active-company';
 import type { Role } from './users';
 
 // Guardia de TODAS las funciones del servidor ('use server') que tocan datos.
@@ -29,5 +30,7 @@ export async function requireCaller(accessToken: string | null | undefined, allo
   if (profile.active === false) throw new Error('Tu cuenta está desactivada.');
   const role = profile.role as Role;
   if (!allowed.includes(role)) throw new Error('No tienes permiso para hacer esto.');
-  return { id: profile.id, companyId: profile.company_id, role, driverId: profile.driver_id ?? null, name: profile.name };
+  // Solo la dueña puede trabajar con otra compañía (selector del menú).
+  const companyId = await resolveActiveCompany(role, profile.company_id);
+  return { id: profile.id, companyId, role, driverId: profile.driver_id ?? null, name: profile.name };
 }
