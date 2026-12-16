@@ -105,7 +105,9 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
 
   const mario = computeMarioSettlements(fleet.state.drivers, loads.state.loads, fuel.state.transactions, fuel.state.expenses, weekStart, weekEnd, state.config, state.driverInsurance, state.marks, weekStart, weekEnd);
   const dispatcher = dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, state.config, state.weekLocks);
-  const invoiceNumber = invoiceNumberFor(weekStart);
+  const invoiceNumber = invoiceNumberFor(weekStart, isFiveStar);
+  // Five Star no tiene invoices antes de su #1.
+  const invoiceTag = invoiceNumber > 0 ? `#${invoiceNumber}` : '—';
   const dispatcherMark = state.dispatcherMarks.find(m => m.weekStart === weekStart);
   const dispatcherPaid = dispatcherMark?.paymentStatus === 'Pagada';
   // Regla fija (pedido explícito, aclarado en conversación): el invoice del
@@ -414,7 +416,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <h3>{t('De quiénes son los Salarios de esta semana')}</h3>
         <ul className={styles.plainList}>
           {marioPaidLines.map(m => <li key={m.driverId}><span>{m.driverName}{m.trip ? ` · ${m.trip}` : ''}</span><b>{money(m.amount)}</b></li>)}
-          {dispatcherPaymentsThisWeek.map(d => <li key={d.weekStart}><span>{t('Gleiby')} — {t('comisión del')} {t('Invoice')} #{invoiceNumberFor(d.weekStart)} ({invoicePeriodLabel(d.weekStart)})</span><b>{money(d.commission)}</b></li>)}
+          {dispatcherPaymentsThisWeek.map(d => <li key={d.weekStart}><span>{t('Gleiby')} — {t('comisión del')} {t('Invoice')} #{invoiceNumberFor(d.weekStart, isFiveStar)} ({invoicePeriodLabel(d.weekStart)})</span><b>{money(d.commission)}</b></li>)}
           {weekManualSalaries.map(m => <li key={m.id}><span>{m.driverId ? driverNameFor(m.driverId) : m.payeeName}{m.notes ? ` · ${m.notes}` : ''}</span><b>{money(m.amount)}</b></li>)}
         </ul>
       </div>}
@@ -511,7 +513,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
           <button onClick={() => setMoreOpen(false)} aria-label={t('Cerrar')}><X size={20} /></button>
         </div>
         <nav className={styles.tabs} aria-label={t('Secciones de más opciones')}>
-          <button aria-pressed={moreTab === 'dispatcher'} onClick={() => setMoreTab('dispatcher')}>{t('Dispatcher')} <span className={styles.count}>#{invoiceNumber}</span></button>
+          <button aria-pressed={moreTab === 'dispatcher'} onClick={() => setMoreTab('dispatcher')}>{t('Dispatcher')} <span className={styles.count}>{invoiceTag}</span></button>
           {!isFiveStar && <button aria-pressed={moreTab === 'insurance'} onClick={() => setMoreTab('insurance')}><ShieldCheck size={14} /> {t('Seguro')}</button>}
           {!isFiveStar && <button aria-pressed={moreTab === 'config'} onClick={() => setMoreTab('config')}><Settings size={14} /> {t('Configuración')}</button>}
           <button aria-pressed={moreTab === 'lock'} onClick={() => setMoreTab('lock')}><Lock size={14} /> {t('Cerrar semana')}</button>
@@ -519,7 +521,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
 
         {moreTab === 'dispatcher' && <>
           <div className={styles.rowDetail}>
-            <h3>{t('Invoice')} #{invoiceNumber} ({invoicePeriodLabel(weekStart)}) — {t('comisión de Gleybis')}</h3>
+            <h3>{t('Invoice')} {invoiceTag} ({invoicePeriodLabel(weekStart)}) — {t('comisión de Gleybis')}</h3>
             <p><b>{t('Bruto:')}</b> {money(dispatcher.gross)} · <b>{t('Comisión (4%):')}</b> {money(dispatcher.commission)}</p>
             <div className={styles.actions}>
               <span className={`${styles.badge} ${dispatcherPaid ? styles.badgePaid : styles.badgePending}`}>{dispatcherPaid ? t('Pagada') : t('Pendiente')}</span>

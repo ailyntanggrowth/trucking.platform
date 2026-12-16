@@ -22,6 +22,7 @@ import TorreModule from "./torre-module";
 import { useTorre } from "../lib/use-torre";
 import { listCompanies, switchCompany, type CompanyList } from "../lib/company-actions";
 import { CompanyContext } from "../lib/company-context";
+import { FIVE_STAR_COMPANY_ID } from '../lib/settlements';
 
 // Cargas y Choferes y Flota se fusionaron en una sola entrada de menú (pedido
 // directo de la dueña) —  "Mis Cargas" y
@@ -41,7 +42,6 @@ const navIcons: Record<string, typeof Truck> = { choferes: Users, recorrido: Tru
 // Saludo de bienvenida (pedido explícito): nombre fijo de la marca, no el
 // nombre de la cuenta que inició sesión.
 const WELCOME_NAME = 'MARIOYANE';
-const FIVE_STAR_COMPANY_ID = '00000000-0000-0000-0000-000000000002';
 
 export default function Home() {
   const [activeModule,setActiveModule] = useState<string|null>(null);

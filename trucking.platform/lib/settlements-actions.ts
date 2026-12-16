@@ -1,6 +1,6 @@
 'use server';
 import { randomUUID } from 'node:crypto';
-import { applySettlementAction, type SettlementAction, type SettlementConfig, type SettlementState } from './settlements';
+import { applySettlementAction, FIVE_STAR_COMPANY_ID, type SettlementAction, type SettlementConfig, type SettlementState } from './settlements';
 import { supabaseServer } from './supabase-server';
 import { requireCaller, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
 
@@ -65,7 +65,7 @@ export async function commitSettlementAction(accessToken: string, action: Settle
   const state = await loadSettlementsState(companyId);
   const now = new Date().toISOString();
   const id = randomUUID();
-  const next = applySettlementAction(state, action, now, id);
+  const next = applySettlementAction(state, action, now, id, companyId === FIVE_STAR_COMPANY_ID);
   const event = eventPayload(next);
   let rpc;
 

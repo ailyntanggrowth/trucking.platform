@@ -19,7 +19,7 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
   const { end: weekEnd, prevWeek, nextWeek } = weekRange(weekStart);
   const weekLabel = `${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(`${weekStart}T12:00:00Z`))} – ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(new Date(`${weekEnd}T12:00:00Z`).getTime() - 86400000))}`;
   const result = dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, settlements.state.config, settlements.state.weekLocks);
-  const invoiceNumber = invoiceNumberFor(weekStart);
+  const invoiceNumber = invoiceNumberFor(weekStart, isFiveStar);
   // Solo un Administrador marca si ya se le pagó el invoice (pedido explícito
   // de la dueña) — aquí es de solo lectura.
   const mark = settlements.state.dispatcherMarks.find(m => m.weekStart === weekStart);
@@ -33,16 +33,16 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
   // reinicio. (Corregido de #43 a #42 al arreglar el límite de semana —
   // ver weekStartOf en lib/settlements.ts: la semana real es martes a
   // lunes, no lunes a domingo, así que 1-7 sept cae en el invoice 42.)
-  const SYSTEM_START_INVOICE = 42;
+  const SYSTEM_START_INVOICE = isFiveStar ? 1 : 42;
   const history: { weekStart: string; invoiceNumber: number; label: string; commission: number; paid: boolean }[] = [];
   for (let i = 0; i < 8; i++) {
     const ws = i === 0 ? weekStartOf(today()) : weekRange(history[i - 1].weekStart).prevWeek;
-    if (invoiceNumberFor(ws) < SYSTEM_START_INVOICE) break;
+    if (invoiceNumberFor(ws, isFiveStar) < SYSTEM_START_INVOICE) break;
     const { end } = weekRange(ws);
     const c = ready ? dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, ws, end, settlements.state.config, settlements.state.weekLocks).commission : 0;
     const m = settlements.state.dispatcherMarks.find(x => x.weekStart === ws);
     history.push({
-      weekStart: ws, invoiceNumber: invoiceNumberFor(ws), commission: c, paid: m?.paymentStatus === 'Pagada',
+      weekStart: ws, invoiceNumber: invoiceNumberFor(ws, isFiveStar), commission: c, paid: m?.paymentStatus === 'Pagada',
       label: invoicePeriodLabel(ws),
     });
   }
