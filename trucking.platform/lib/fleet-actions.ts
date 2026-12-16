@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { applyFleetAction, assignmentFor, type FleetAction, type FleetState } from './fleet';
 import { supabaseServer } from './supabase-server';
-import { requireCaller, requireWriter, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
+import { requireCaller, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
 
 const CONFLICT_MESSAGE = 'Los datos cambiaron en otro dispositivo o pestaña. Actualiza y vuelve a intentarlo.';
 
@@ -75,7 +75,7 @@ function eventPayload(next: FleetState) {
 // Acciones sin archivo: driver, equipment, assign, end, reviewDocument, warningDays.
 // El caso 'document' (con File) va por commitDocumentAction, ver abajo.
 export async function commitFleetAction(accessToken: string, action: Exclude<FleetAction, { type: 'document' }>, expectedRevision: number): Promise<FleetState> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const supabase = supabaseServer();
   const state = await loadFleetState(companyId);
   const now = new Date().toISOString();
@@ -153,7 +153,7 @@ export async function commitFleetAction(accessToken: string, action: Exclude<Fle
 }
 
 export async function commitDocumentAction(accessToken: string, formData: FormData, expectedRevision: number): Promise<FleetState> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const supabase = supabaseServer();
   const state = await loadFleetState(companyId);
   const file = formData.get('file') as File;

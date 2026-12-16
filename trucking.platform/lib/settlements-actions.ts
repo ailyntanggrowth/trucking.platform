@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { applySettlementAction, type SettlementAction, type SettlementConfig, type SettlementState } from './settlements';
 import { supabaseServer } from './supabase-server';
 import { FIVE_STAR_COMPANY_ID, fiveStarInvoiceNumber } from './fivestar/formulas';
-import { requireCaller, requireWriter, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
+import { requireCaller, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
 
 const CONFLICT_MESSAGE = 'Los datos cambiaron en otro dispositivo o pestaña. Actualiza y vuelve a intentarlo.';
 
@@ -61,7 +61,7 @@ function eventPayload(next: SettlementState) {
 }
 
 export async function commitSettlementAction(accessToken: string, action: SettlementAction, expectedRevision: number): Promise<SettlementState> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const supabase = supabaseServer();
   const state = await loadSettlementsState(companyId);
   const now = new Date().toISOString();

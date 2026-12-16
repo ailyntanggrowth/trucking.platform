@@ -19,16 +19,6 @@ export const STAFF: Role[] = ['owner', 'admin'];
 export const STAFF_OR_DISPATCHER: Role[] = ['owner', 'admin', 'dispatcher'];
 export const ANY_ROLE: Role[] = ['owner', 'admin', 'dispatcher', 'driver'];
 
-// Five Star (16 dic 2026, pedido de la dueña): Lázaro y cualquier otro que no
-// sea la dueña SOLO MIRA. Toda acción que guarda o cambia datos usa esta en vez
-// de requireCaller; en M&A se comporta exactamente igual que requireCaller.
-const FIVE_STAR_ID = '00000000-0000-0000-0000-000000000002';
-export async function requireWriter(accessToken: string | null | undefined, allowed: Role[]): Promise<Caller> {
-  const caller = await requireCaller(accessToken, allowed);
-  if (caller.companyId === FIVE_STAR_ID && caller.role !== 'owner') throw new Error('En Five Star solo puedes mirar.');
-  return caller;
-}
-
 export async function requireCaller(accessToken: string | null | undefined, allowed: Role[]): Promise<Caller> {
   if (!accessToken) throw new Error('Sesión inválida o vencida. Vuelve a entrar.');
   const supabase = supabaseServer();

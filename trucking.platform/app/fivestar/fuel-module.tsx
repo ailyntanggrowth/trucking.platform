@@ -18,6 +18,8 @@ const groupLabel = (g: string) => g === '' ? 'Chofer sin grupo asignado' : g ===
 // explícito: "por ahora no lo voy a utilizar") — los datos y las acciones
 // siguen intactos en lib/fuel.ts / lib/fuel-actions.ts, solo que sin UI
 // aquí. Si más adelante hace falta de vuelta, se recupera del historial.
+// Five Star (16 dic 2026): sin el nombre Mudflap en pantalla — todavía no se sabe
+// qué compañía de combustible va a usar Lázaro; solo dice "combustible".
 // PANTALLA DE FIVE STAR — Combustible. Copia propia, separada de M&A
 // (app/fuel-module.tsx) el 16 dic 2026: lo que se cambie aquí no toca M&A.
 export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, lang, t, canEdit = true }: {
@@ -55,7 +57,7 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
   const savedWeeks = Array.from(new Set([fuelWeekStartOf(today()), ...state.transactions.map(t => t.statementWeek)])).sort((a, b) => b.localeCompare(a)).slice(0, 12);
   const weekHistory = savedWeeks.map(ws => ({ weekStart: ws, total: computeWeeklyFuelSummary(state, fleet.state.drivers, ws).grandTotal }));
   function buildResumenText() {
-    const lines = ['RESUMEN DE MUDFLAP'];
+    const lines = ['RESUMEN DE COMBUSTIBLE'];
     weeklySummary.groups.forEach(g => {
       lines.push(groupLabel(g.group));
       g.drivers.forEach(d => lines.push(`${d.driverId ? shortName(d.driverName) : d.driverName} — ${money(d.retailAmount)}`));
@@ -74,7 +76,7 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
   // diálogo de impresión nativo, sin librerías nuevas.
   function downloadResumenPdf() {
     const prevTitle = document.title;
-    document.title = `Resumen Mudflap - ${weekLabel}`;
+    document.title = `Resumen Combustible - ${weekLabel}`;
     window.print();
     document.title = prevTitle;
   }
@@ -138,7 +140,7 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
       const fromPreview = preview.rows.map((r, i) => ({ r, i })).filter(({ i }) => selectedRows.has(i)).map(({ r, i }) => ({
         date: r.date, type: r.type, station: r.station, city: r.city, state: r.state,
         driverId: rowDriverOverride[i] ?? r.driverId, amount: r.amount, retailAmount: r.retailPrice, externalRef: r.externalRef,
-        notes: `Importado de statement Mudflap${!(rowDriverOverride[i] ?? r.driverId) && r.driverNameRaw ? ` · Chofer en statement: ${r.driverNameRaw}` : ''}`,
+        notes: `Importado de statement de combustible${!(rowDriverOverride[i] ?? r.driverId) && r.driverNameRaw ? ` · Chofer en statement: ${r.driverNameRaw}` : ''}`,
       }));
       const fromManual = Object.values(manualUnparsed).map(r => ({
         date: r.date, type: r.type, station: r.station, city: r.city, state: r.state,
@@ -176,7 +178,7 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
 
     <div className={styles.copyBox}>
       <div className={styles.copyBoxHead}>
-        <h3 style={{ margin: 0 }}>{t('Resumen de Mudflap')}</h3>
+        <h3 style={{ margin: 0 }}>{t('Resumen de Combustible')}</h3>
         {weeklySummary.groups.length > 0 && <div className={styles.actions}>
           <button type="button" onClick={() => void copyResumen()}>
             {copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? t('¡Copiado!') : t('Copiar resumen')}
@@ -220,13 +222,12 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
       </div>
     </details>
 
-    {/* Five Star (16 dic): Lázaro solo mira — sin importar statements. */}
     {canEdit && <div className={styles.toolbarRow}>
       <button className={styles.primary} disabled={!ready} onClick={openImport}>{t('Importar PDF')}</button>
     </div>}
 
     {importOpen && <div id="fuel-import" className={styles.form}>
-      <h3>{t('Importar statement de Mudflap')}</h3>
+      <h3>{t('Importar statement de combustible')}</h3>
       <p>{t('Sube el PDF semanal. Se leen las filas exactas del documento (sin adivinar montos); tú revisas y confirmas antes de guardar nada.')}</p>
       <form onSubmit={handleParseStatement} className={styles.fields}>
         <label className={styles.wide}>{t('Archivo PDF *')}<input name="statement" type="file" accept="application/pdf" required disabled={importBusy} /></label>

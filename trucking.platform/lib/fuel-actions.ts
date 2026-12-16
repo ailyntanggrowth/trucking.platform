@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { applyFuelAction, emptyFuel, type Expense, type ExpenseCategory, type FuelAction, type FuelState, type FuelTransaction, type TxStatus } from './fuel';
 import { parseMudflapText, type MudflapRow } from './mudflap';
 import { supabaseServer } from './supabase-server';
-import { requireCaller, requireWriter, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
+import { requireCaller, STAFF, STAFF_OR_DISPATCHER } from './auth-guard';
 import { fetchAllRows } from './fetch-all';
 import { money } from './format';
 import { fuelWeekStartOf } from './settlements';
@@ -66,7 +66,7 @@ function eventPayload(next: FuelState) {
 // Acciones sin archivo: transaction, delete. El caso 'expense' (con recibo
 // opcional) va por commitExpenseAction, ver abajo.
 export async function commitFuelAction(accessToken: string, action: Exclude<FuelAction, { type: 'expense' }>, expectedRevision: number): Promise<FuelState> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const supabase = supabaseServer();
   const state = await loadFuelState(companyId);
   const now = new Date().toISOString();
@@ -108,7 +108,7 @@ export async function commitFuelAction(accessToken: string, action: Exclude<Fuel
 }
 
 export async function commitExpenseAction(accessToken: string, formData: FormData, expectedRevision: number): Promise<FuelState> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const supabase = supabaseServer();
   const state = await loadFuelState(companyId);
   const file = formData.get('receipt') as File | null;
@@ -185,7 +185,7 @@ export type MudflapParsePreview = {
 // Solo LEE el PDF y propone filas — no guarda nada todavía. El usuario revisa
 // y confirma (o corrige) antes de que exista un solo commitStatementImportAction.
 export async function parseMudflapStatementAction(accessToken: string, formData: FormData): Promise<MudflapParsePreview> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   const file = formData.get('statement') as File | null;
   if (!file || file.size === 0) throw new Error('Selecciona un archivo PDF.');
   if (file.type !== 'application/pdf') throw new Error('El statement debe ser un PDF.');
@@ -242,7 +242,7 @@ export type StatementImportResult = FuelState & { imported: number; skippedDupli
 // datos viejos importados antes de que existiera esta columna, con solo
 // volver a subir el mismo PDF.
 export async function commitStatementImportAction(accessToken: string, input: StatementImportRow[], statementWeek: string, expectedRevision: number): Promise<StatementImportResult> {
-  const { companyId } = await requireWriter(accessToken, STAFF);
+  const { companyId } = await requireCaller(accessToken, STAFF);
   if (!input.length) throw new Error('No hay filas seleccionadas para importar.');
   const supabase = supabaseServer();
   const state = await loadFuelState(companyId);

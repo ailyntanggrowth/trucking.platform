@@ -70,8 +70,9 @@ export default function FiveStarApp({ auth, company }: { auth: AuthController; c
   // La dispatcher ve Cargas completo pero de solo lectura (pedido explícito):
   // no puede registrar, editar, cancelar, reportar roturas ni marcar salario
   // pagado — solo Dueño/Administrador.
-  // Five Star (16 dic 2026, pedido de la dueña): SOLO la dueña edita; Lázaro (admin) solo mira.
-  const canEditLoads = role === 'owner';
+  // Five Star (16 dic 2026, pedido de la dueña): Lázaro (admin) edita cargas, choferes,
+  // combustible, etc. Solo de la dueña: Usuarios y Permisos, petróleo del recorrido y Torre.
+  const canEditLoads = role === 'owner' || role === 'admin';
   // No hay Dashboard: la dueña lo eliminó por sentirse repetido con lo que ya
   // muestran los módulos. "Casa": Choferes Activos para el administrador,
   // Resumen Semanal para la dispatcher y Mis Cargas para un chofer.
@@ -226,7 +227,7 @@ export default function FiveStarApp({ auth, company }: { auth: AuthController; c
           <div className="moduleHeroImage" aria-hidden="true" />
           <span className="moduleHeroTag" aria-hidden="true">More<br/>Than Trucks<br/>A Family</span>
         </div>
-        {activeModule==='torre' ? (role==='owner' ? <FiveStarTorreModule torre={torreCtl} loads={loadsCtl} fleet={fleet} t={t}/> : null) : activeModule==='choferes' ? <FiveStarActiveDriversModule fleet={fleet} t={t}/> : activeModule==='recorrido' ? <FiveStarLoadsModule loads={loadsCtl} fleet={fleet} isOwner={role==='owner'} settlements={settlementsCtl} canEdit={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FiveStarFuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} canEdit={role==='owner'} lang={lang} t={t}/> : activeModule==='finanzas' ? <FiveStarSettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='usuarios' ? <FiveStarUsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miinvoice' ? <FiveStarMyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
+        {activeModule==='torre' ? (role==='owner' ? <FiveStarTorreModule torre={torreCtl} loads={loadsCtl} fleet={fleet} t={t}/> : null) : activeModule==='choferes' ? <FiveStarActiveDriversModule fleet={fleet} t={t}/> : activeModule==='recorrido' ? <FiveStarLoadsModule loads={loadsCtl} fleet={fleet} isOwner={role==='owner'} settlements={settlementsCtl} canEdit={canEditLoads} lang={lang} t={t}/> : activeModule==='combustible' ? <FiveStarFuelModule fuel={fuel} fleet={fleet} loads={loadsCtl} settlements={settlementsCtl} canEdit={role==='owner' || role==='admin'} lang={lang} t={t}/> : activeModule==='finanzas' ? <FiveStarSettlementsModule settlements={settlementsCtl} loads={loadsCtl} fuel={fuel} fleet={fleet} canEditLoads={canEditLoads} tableOnly={role==='dispatcher'} lang={lang} t={t}/> : activeModule==='usuarios' ? <FiveStarUsersModule auth={auth} lang={lang} t={t}/> : activeModule==='miinvoice' ? <FiveStarMyInvoiceModule settlements={settlementsCtl} loads={loadsCtl} fleet={fleet} lang={lang} t={t}/> : <section className="panel sectionSpace"><div className="panelHeader"><div><h2>{t('Espacio del módulo')}</h2><p>{t('La navegación está lista. Las funciones de este módulo están pendientes de desarrollo.')}</p></div></div></section>}
       </div>
     </section>}
 
