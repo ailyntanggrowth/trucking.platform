@@ -1,0 +1,36 @@
+/* Puerta: los dos botones al abrir el link (16 dic 2026).
+   Pedido de la dueña: el camión del fondo se tiene que ver (foto clara, solo
+   una sombra suave abajo) y los botones más pequeños, abajo, sin tapar todo. */
+.door {
+  min-height: 100dvh; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center;
+  padding: 24px 24px clamp(40px, 10dvh, 110px);
+  background:
+    linear-gradient(180deg, rgba(10, 12, 18, 0) 45%, rgba(10, 12, 18, .55) 100%),
+    url('/truck-dusk.png') 68% 100% / 140% auto no-repeat;
+  background-color: #1a1c22;
+}
+/* Pedido de la dueña: casi sin cielo — el camión arriba y los botones en la
+   carretera, debajo de él. En el teléfono la foto se agranda y se corre para
+   que el camión (que está a la derecha) salga entero arriba. */
+@media (max-width: 700px) {
+  .door { background-size: 100% 100%, auto 118%; background-position: center, 76% 100%; padding-bottom: 32px; }
+}
+.inner { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 12px; }
+.company {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 72px; padding: 12px 20px; border: 0; border-radius: 14px; color: #fff; text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transition: transform .12s, filter .12s;
+}
+.company:hover { filter: brightness(1.1); }
+.company:active { transform: scale(.98); }
+.company:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.company strong { font-size: 22px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; }
+.company span { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; opacity: .85; }
+.maKing { background: linear-gradient(135deg, #8B102A, #5A0A1B); }
+.fiveStar { background: linear-gradient(135deg, #1B3A66, #0B1A33); }
+.message { margin: 0; padding: 18px; border-radius: 14px; background: #fff; color: #262B33; font-size: 17px; text-align: center; }
+.back { align-self: center; min-width: 150px; border: 2px solid #fff; border-radius: 999px; background: rgba(0, 0, 0, .25); color: #fff; font-weight: 700; padding: 8px 22px; }
+.loading { padding: 24px; text-align: center; }
+/* Caja simple (sin camión) para "No tienes acceso con esta cuenta". */
+.plain { min-height: 100dvh; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.plain .back { border-color: currentColor; background: transparent; color: inherit; }

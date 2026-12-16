@@ -1,27 +1,26 @@
 'use server';
 import { cookies } from 'next/headers';
-import { requireCaller } from './auth-guard';
+import { requireCaller, STAFF_OR_DISPATCHER } from './auth-guard';
 import { supabaseServer } from './supabase-server';
-import { ACTIVE_COMPANY_COOKIE } from './active-company';
+import { ACTIVE_COMPANY_COOKIE, canUseCompany } from './active-company';
 
 export type CompanyOption = { id: string; name: string };
 export type CompanyList = { companies: CompanyOption[]; activeId: string; ownId: string };
 
-// Solo la dueña (owner). Lista todas las compañías y dice cuál está activa.
+// Las compañías a las que ESTE usuario tiene permiso (16 dic 2026: la dueña
+// todas; Gleybis M&A + Five Star; los demás solo la suya) y cuál está activa.
 export async function listCompanies(accessToken: string): Promise<CompanyList> {
-  const caller = await requireCaller(accessToken, ['owner']);
-  const supabase = supabaseServer();
-  const [{ data, error }, { data: me }] = await Promise.all([
-    supabase.from('companies').select('id, name').order('created_at', { ascending: true }),
-    supabase.from('profiles').select('company_id').eq('id', caller.id).maybeSingle(),
-  ]);
+  const caller = await requireCaller(accessToken, STAFF_OR_DISPATCHER);
+  const { data, error } = await supabaseServer().from('companies').select('id, name').order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  return { companies: (data ?? []).map(c => ({ id: c.id as string, name: c.name as string })), activeId: caller.companyId, ownId: (me?.company_id as string) ?? caller.companyId };
+  const companies = (data ?? []).filter(c => canUseCompany(caller.allowedCompanies, c.id as string));
+  return { companies: companies.map(c => ({ id: c.id as string, name: c.name as string })), activeId: caller.companyId, ownId: caller.homeCompanyId };
 }
 
-// Solo la dueña (owner). Cambia la compañía con la que trabaja.
+// Cambia la compañía con la que trabaja — solo a una para la que tiene permiso.
 export async function switchCompany(accessToken: string, companyId: string): Promise<void> {
-  await requireCaller(accessToken, ['owner']);
+  const caller = await requireCaller(accessToken, STAFF_OR_DISPATCHER);
+  if (!canUseCompany(caller.allowedCompanies, companyId)) throw new Error('No tienes acceso a esa compañía.');
   const { data, error } = await supabaseServer().from('companies').select('id').eq('id', companyId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('Esa compañía no existe.');

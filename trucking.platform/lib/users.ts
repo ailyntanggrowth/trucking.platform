@@ -14,7 +14,9 @@
 // vía profiles.driver_id — solo ve sus propias cargas ("Mis Cargas"),
 // filtradas siempre del lado del servidor.
 export type Role = 'owner' | 'admin' | 'dispatcher' | 'driver';
-export const ROLE_VALUES: Role[] = ['admin', 'dispatcher', 'driver'];
+// 16 dic 2026: ningún chofer entra a la plataforma (pedido de la dueña), así
+// que 'Chofer' ya no se puede escoger al invitar a alguien.
+export const ROLE_VALUES: Role[] = ['admin', 'dispatcher'];
 export const roleLabel = (role: Role) => ({
   owner: 'Administrador', admin: 'Administrador', dispatcher: 'Dispatcher', driver: 'Chofer',
 }[role]);

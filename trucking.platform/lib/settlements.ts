@@ -172,20 +172,19 @@ export function truckInsuranceLines(drivers: Driver[], loads: Load[], weekStart:
 // semana = un número, sin importar cuántas cargas tenga.
 const INVOICE_ANCHOR_WEEK_START = '2026-08-24';
 const INVOICE_ANCHOR_NUMBER = 41;
-export const FIVE_STAR_COMPANY_ID = '00000000-0000-0000-0000-000000000002';
-
-// Five Star empieza de cero: su Invoice #1 es la semana del 15 dic 2026.
-const FIVE_STAR_FIRST_INVOICE_WEEK = '2026-12-15';
-export function invoiceNumberFor(weekStart: string, fiveStar = false): number {
-  const [y1, m1, d1] = (fiveStar ? FIVE_STAR_FIRST_INVOICE_WEEK : INVOICE_ANCHOR_WEEK_START).split('-').map(Number);
+// Solo M&A King. Five Star tiene su propia numeración en lib/fivestar/formulas.ts.
+export function invoiceNumberFor(weekStart: string): number {
+  const [y1, m1, d1] = INVOICE_ANCHOR_WEEK_START.split('-').map(Number);
   const [y2, m2, d2] = weekStart.split('-').map(Number);
   const days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
-  return (fiveStar ? 1 : INVOICE_ANCHOR_NUMBER) + Math.round(days / 7);
+  return INVOICE_ANCHOR_NUMBER + Math.round(days / 7);
 }
 
 const requireValue = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
 
-export function applySettlementAction(original: SettlementState, action: SettlementAction, now: string, id: string, fiveStar = false): SettlementState {
+// invoiceNumberOf: de qué numeración es el invoice del texto del historial.
+// Por defecto la de M&A; Five Star le pasa la suya (lib/fivestar/formulas.ts).
+export function applySettlementAction(original: SettlementState, action: SettlementAction, now: string, id: string, invoiceNumberOf: (weekStart: string) => number = invoiceNumberFor): SettlementState {
   const state = structuredClone(original);
   let before: unknown = null, after: unknown = null, detail = '', entityIds: string[] = [];
 
@@ -222,7 +221,7 @@ export function applySettlementAction(original: SettlementState, action: Settlem
     const mark: DispatcherInvoiceMark = { weekStart: action.weekStart, paymentStatus: action.paymentStatus, paidAt: action.paymentStatus === 'Pagada' ? now : '', notes: action.notes.trim() };
     state.dispatcherMarks = existing ? state.dispatcherMarks.map(m => m === existing ? mark : m) : [...state.dispatcherMarks, mark];
     after = mark; entityIds = ['dispatcher'];
-    detail = `Marcó el invoice #${invoiceNumberFor(action.weekStart, fiveStar)} del despachador (semana del ${action.weekStart}) como ${action.paymentStatus}`;
+    detail = `Marcó el invoice #${invoiceNumberOf(action.weekStart)} del despachador (semana del ${action.weekStart}) como ${action.paymentStatus}`;
   } else if (action.type === 'closeWeek') {
     requireValue(action.weekEnd, 'Falta la semana.');
     requireValue(!state.weekLocks.some(w => w.weekEnd === action.weekEnd), 'Esta semana ya está cerrada.');

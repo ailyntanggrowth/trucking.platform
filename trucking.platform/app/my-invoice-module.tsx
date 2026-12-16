@@ -7,19 +7,20 @@ import type { FleetController } from '../lib/use-fleet';
 import { money, shortName, today } from '../lib/format';
 import type { Lang } from '../lib/i18n';
 import { ChevronLeft, ChevronRight, DollarSign, Printer } from 'lucide-react';
-import { useIsFiveStar } from '../lib/company-context';
 import styles from './my-invoice.module.css';
 
 export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: {
   settlements: SettlementsController; loads: LoadsController; fleet: FleetController; lang: Lang; t: (es: string) => string;
 }) {
-  const isFiveStar = useIsFiveStar();
+  // Solo M&A King. Five Star tiene su propia pantalla en app/fivestar/.
+  const invoiceNo = invoiceNumberFor;
+  const dispatcherDetail = dispatcherCommissionDetail;
   const [weekStart, setWeekStart] = useState(weekStartOf(today()));
   const ready = settlements.ready && loads.ready && fleet.ready;
   const { end: weekEnd, prevWeek, nextWeek } = weekRange(weekStart);
   const weekLabel = `${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(`${weekStart}T12:00:00Z`))} – ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(new Date(`${weekEnd}T12:00:00Z`).getTime() - 86400000))}`;
-  const result = dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, settlements.state.config, settlements.state.weekLocks);
-  const invoiceNumber = invoiceNumberFor(weekStart, isFiveStar);
+  const result = dispatcherDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, settlements.state.config, settlements.state.weekLocks);
+  const invoiceNumber = invoiceNo(weekStart);
   // Solo un Administrador marca si ya se le pagó el invoice (pedido explícito
   // de la dueña) — aquí es de solo lectura.
   const mark = settlements.state.dispatcherMarks.find(m => m.weekStart === weekStart);
@@ -33,22 +34,21 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
   // reinicio. (Corregido de #43 a #42 al arreglar el límite de semana —
   // ver weekStartOf en lib/settlements.ts: la semana real es martes a
   // lunes, no lunes a domingo, así que 1-7 sept cae en el invoice 42.)
-  const SYSTEM_START_INVOICE = isFiveStar ? 1 : 42;
+  const SYSTEM_START_INVOICE = 42;
   const history: { weekStart: string; invoiceNumber: number; label: string; commission: number; paid: boolean }[] = [];
   for (let i = 0; i < 8; i++) {
     const ws = i === 0 ? weekStartOf(today()) : weekRange(history[i - 1].weekStart).prevWeek;
-    if (invoiceNumberFor(ws, isFiveStar) < SYSTEM_START_INVOICE) break;
+    if (invoiceNo(ws) < SYSTEM_START_INVOICE) break;
     const { end } = weekRange(ws);
-    const c = ready ? dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, ws, end, settlements.state.config, settlements.state.weekLocks).commission : 0;
+    const c = ready ? dispatcherDetail(fleet.state.drivers, loads.state.loads, ws, end, settlements.state.config, settlements.state.weekLocks).commission : 0;
     const m = settlements.state.dispatcherMarks.find(x => x.weekStart === ws);
     history.push({
-      weekStart: ws, invoiceNumber: invoiceNumberFor(ws, isFiveStar), commission: c, paid: m?.paymentStatus === 'Pagada',
+      weekStart: ws, invoiceNumber: invoiceNo(ws), commission: c, paid: m?.paymentStatus === 'Pagada',
       label: invoicePeriodLabel(ws),
     });
   }
 
-  // Five Star empieza de cero: su lista no muestra semanas sin cargas ni pago.
-  const shownHistory = isFiveStar ? history.filter(h => h.commission > 0 || h.paid) : history;
+  const shownHistory = history;
 
   // "Descargar PDF" (pedido explícito): usa el diálogo de impresión nativo
   // del navegador (mismo patrón que "Exportar a PDF" en Reportes) — nada de
@@ -73,7 +73,7 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
 
     <div className={styles.invoiceCard}>
       <span className={styles.invoiceIcon}><DollarSign size={22} /></span>
-      <span className={styles.invoiceLabel}>{t('Invoice')} #{invoiceNumber} · {invoicePeriodLabel(weekStart)} · {t(isFiveStar ? '4% del bruto de Lázaro + Owner Operators' : '4% del bruto de Mario + Owner Operators + Lázaro')}</span>
+      <span className={styles.invoiceLabel}>{t('Invoice')} #{invoiceNumber} · {invoicePeriodLabel(weekStart)} · {t('4% del bruto de Mario + Owner Operators + Lázaro')}</span>
       <strong className={styles.invoiceAmount}>{ready ? money(result.commission) : '—'}</strong>
       <span className={styles.invoiceSub}>{t('Bruto de la semana:')} {ready ? money(result.gross) : '—'}</span>
       <span className={`${styles.statusBadge} ${invoicePaid ? styles.statusPaid : styles.statusPending}`}>{invoicePaid ? t('Pagado') : t('Pendiente de pago')}</span>

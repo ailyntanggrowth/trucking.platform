@@ -5,8 +5,10 @@
 // es para 'owner' y 'admin' — la única protección es que un 'admin' no puede
 // tocar la cuenta del 'owner' (cambiarle el rol, desactivarla ni borrarla).
 import { supabaseServer } from './supabase-server';
-import { resolveActiveCompany } from './active-company';
+import { allowedCompaniesFor, resolveActiveCompany } from './active-company';
 import type { Profile, Role } from './users';
+import { FIVE_STAR_COMPANY_ID } from './fivestar/formulas';
+import { inviteLinkFor } from './company-hosts';
 
 async function callerId(accessToken: string): Promise<string> {
   const supabase = supabaseServer();
@@ -20,12 +22,18 @@ function mapRow(r: Record<string, any>, lastSignInAt: string | null = null): Pro
 }
 
 async function requireManageUsers(accessToken: string): Promise<{ id: string; role: Role; companyId: string }> {
-  const id = await callerId(accessToken);
   const supabase = supabaseServer();
+  const { data: userData, error: userError } = await supabase.auth.getUser(accessToken);
+  if (userError || !userData.user) throw new Error('Sesión inválida o vencida. Vuelve a entrar.');
+  const id = userData.user.id;
   const { data, error } = await supabase.from('profiles').select('role, company_id, active').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data || data.active === false || (data.role !== 'owner' && data.role !== 'admin')) throw new Error('No tienes permiso para administrar Usuarios y Permisos.');
-  return { id, role: data.role as Role, companyId: await resolveActiveCompany(data.role as Role, data.company_id as string) };
+  const companyId = await resolveActiveCompany(allowedCompaniesFor(data.role as Role, data.company_id as string, userData.user.app_metadata), data.company_id as string);
+  // Five Star (16 dic 2026, pedido de la dueña): SOLO ella invita o cambia
+  // usuarios. Lázaro dirá "Administrador" pero no puede tocar Usuarios.
+  if (companyId === FIVE_STAR_COMPANY_ID && data.role !== 'owner') throw new Error('No tienes permiso para administrar Usuarios y Permisos.');
+  return { id, role: data.role as Role, companyId };
 }
 
 // Además de proteger al dueño, la cuenta a modificar tiene que ser de la MISMA
@@ -93,7 +101,9 @@ export async function inviteProfile(accessToken: string, email: string, name: st
     if (alreadyLinked) throw new Error('Ese chofer ya tiene una cuenta de acceso.');
   }
 
-  const { data: invited, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(cleanEmail);
+  // El correo de invitación vuelve al link de SU compañía (Five Star → su dominio).
+  const redirectTo = inviteLinkFor(companyId);
+  const { data: invited, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(cleanEmail, redirectTo ? { redirectTo } : undefined);
   let userId = invited?.user?.id;
   if (inviteError) {
     // Ya existe como usuario de Auth (p.ej. de otra compañía) — lo reutilizamos por correo.

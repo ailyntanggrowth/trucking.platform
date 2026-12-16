@@ -1,6 +1,6 @@
 import 'server-only';
 import { supabaseServer } from './supabase-server';
-import { resolveActiveCompany } from './active-company';
+import { allowedCompaniesFor, resolveActiveCompany, type AllowedCompanies } from './active-company';
 import type { Role } from './users';
 
 // Guardia de TODAS las funciones del servidor ('use server') que tocan datos.
@@ -12,7 +12,7 @@ import type { Role } from './users';
 // desde la otra. Ahora cada función recibe el access_token de la sesión, lo
 // valida contra Supabase Auth y toma la COMPAÑÍA y el ROL del perfil de quien
 // llama — el navegador nunca elige la compañía.
-export type Caller = { id: string; companyId: string; role: Role; driverId: string | null; name: string };
+export type Caller = { id: string; companyId: string; role: Role; driverId: string | null; name: string; allowedCompanies: AllowedCompanies; homeCompanyId: string };
 
 // Quién puede qué (igual que la interfaz: moduleAccessByRole en app/page.tsx).
 export const STAFF: Role[] = ['owner', 'admin'];
@@ -30,7 +30,8 @@ export async function requireCaller(accessToken: string | null | undefined, allo
   if (profile.active === false) throw new Error('Tu cuenta está desactivada.');
   const role = profile.role as Role;
   if (!allowed.includes(role)) throw new Error('No tienes permiso para hacer esto.');
-  // Solo la dueña puede trabajar con otra compañía (selector del menú).
-  const companyId = await resolveActiveCompany(role, profile.company_id);
-  return { id: profile.id, companyId, role, driverId: profile.driver_id ?? null, name: profile.name };
+  // Solo con permiso para esa compañía (ver lib/active-company.ts).
+  const allowedCompanies = allowedCompaniesFor(role, profile.company_id, userData.user.app_metadata);
+  const companyId = await resolveActiveCompany(allowedCompanies, profile.company_id);
+  return { id: profile.id, companyId, role, driverId: profile.driver_id ?? null, name: profile.name, allowedCompanies, homeCompanyId: profile.company_id };
 }

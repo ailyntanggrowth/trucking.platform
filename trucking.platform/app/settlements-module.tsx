@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState, type FormEvent } from 'react';
-import { useIsFiveStar } from '../lib/company-context';
 import { splitTripsAtPayments,
   computeMarioSettlements, dispatcherCommissionDetail, invoiceNumberFor,
   weekStartOf, weekRange, isWeekLocked, fuelWeekStartOf, invoicePeriodLabel, truckInsuranceLines, type SettlementConfig,
@@ -27,8 +26,6 @@ import styles from './settlements.module.css';
 // lib/settlements.ts) — se agrega aquí también para poder verlas y
 // editarlas/cancelarlas en esta misma tabla, igual que los demás grupos.
 const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro', 'Dionisio'] as const;
-// Five Star (Lázaro): sus choferes y sus Owner Operators, sin Mario ni Dionisio.
-const FIVE_STAR_GROUPS = ['Lázaro', 'Owner Operators'] as const;
 const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function entregaLabel(l: Load) {
   const pDay = l.pickupDate ? Number(l.pickupDate.slice(8, 10)) : null;
@@ -58,7 +55,9 @@ function Avatar({ name, index }: { name: string; index: number }) {
 export default function SettlementsModule({ settlements, loads, fuel, fleet, canEditLoads, tableOnly = false, lang, t }: {
   settlements: SettlementsController; loads: LoadsController; fuel: FuelController; fleet: FleetController; canEditLoads: boolean; tableOnly?: boolean; lang: Lang; t: (es: string) => string;
 }) {
-  const isFiveStar = useIsFiveStar();
+  // Solo M&A King. Five Star tiene su propia pantalla en app/fivestar/.
+  const invoiceNo = invoiceNumberFor;
+  const dispatcherDetail = dispatcherCommissionDetail;
   const { state, ready } = settlements;
   const [weekStart, setWeekStart] = useState(weekStartOf(today()));
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
@@ -93,7 +92,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   const locked = isWeekLocked(weekEnd, state.weekLocks);
   const weekLock = state.weekLocks.find(w => w.weekEnd === weekEnd);
   const summaryDriverName = (id: string) => fleet.state.drivers.find(d => d.id === id)?.name || '';
-  const summaryGroups = (isFiveStar ? FIVE_STAR_GROUPS : FLEET_GROUPS).map(g => ({
+  const summaryGroups = FLEET_GROUPS.map(g => ({
     group: g,
     rows: loads.state.loads
       .filter(l => fleet.state.drivers.find(d => d.id === l.driverId)?.group === g && isOfficial(l) && l.status !== 'Cancelada' && l.status !== 'Reemplazada' && l.deliveryDate >= weekStart && l.deliveryDate < weekEnd)
@@ -104,8 +103,8 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   }));
 
   const mario = computeMarioSettlements(fleet.state.drivers, loads.state.loads, fuel.state.transactions, fuel.state.expenses, weekStart, weekEnd, state.config, state.driverInsurance, state.marks, weekStart, weekEnd);
-  const dispatcher = dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, state.config, state.weekLocks);
-  const invoiceNumber = invoiceNumberFor(weekStart, isFiveStar);
+  const dispatcher = dispatcherDetail(fleet.state.drivers, loads.state.loads, weekStart, weekEnd, state.config, state.weekLocks);
+  const invoiceNumber = invoiceNo(weekStart);
   // Five Star no tiene invoices antes de su #1.
   const invoiceTag = invoiceNumber > 0 ? `#${invoiceNumber}` : '—';
   const dispatcherMark = state.dispatcherMarks.find(m => m.weekStart === weekStart);
@@ -121,7 +120,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   // dentro de la semana que se está mirando.
   const dispatcherPaymentsThisWeek = state.dispatcherMarks
     .filter(m => m.paymentStatus === 'Pagada' && m.paidAt && easternDate(m.paidAt) >= weekStart && easternDate(m.paidAt) < weekEnd)
-    .map(m => ({ weekStart: m.weekStart, commission: dispatcherCommissionDetail(fleet.state.drivers, loads.state.loads, m.weekStart, weekRange(m.weekStart).end, state.config, state.weekLocks).commission }))
+    .map(m => ({ weekStart: m.weekStart, commission: dispatcherDetail(fleet.state.drivers, loads.state.loads, m.weekStart, weekRange(m.weekStart).end, state.config, state.weekLocks).commission }))
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 
   // Los 4 números de "Esta semana" — siempre calculados en vivo desde lo que
@@ -388,7 +387,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <div className={styles.actions}><button type="submit" className={styles.primary} disabled={loadEditorBusy}>{loadEditorBusy ? t('Guardando…') : t('Guardar')}</button><button type="button" disabled={loadEditorBusy} onClick={() => { setLoadEditor(null); setLoadEditorError(''); }}>{t('Cancelar')}</button></div>
       </form>}
 
-      {!tableOnly && !isFiveStar && <>
+      {!tableOnly && <>
       <h2>{t('Esta semana')}</h2>
       <div className={styles.statCards}>
         <div className={styles.statCard} data-tone="blue"><span className={styles.statIcon} aria-hidden="true"><Truck size={16} /></span><span className={styles.statLabel}>{t('Cargas realizadas (choferes de Mario)')}</span><strong>{ready2 ? money(cargasRealizadas) : '—'}</strong></div>
@@ -416,7 +415,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <h3>{t('De quiénes son los Salarios de esta semana')}</h3>
         <ul className={styles.plainList}>
           {marioPaidLines.map(m => <li key={m.driverId}><span>{m.driverName}{m.trip ? ` · ${m.trip}` : ''}</span><b>{money(m.amount)}</b></li>)}
-          {dispatcherPaymentsThisWeek.map(d => <li key={d.weekStart}><span>{t('Gleiby')} — {t('comisión del')} {t('Invoice')} #{invoiceNumberFor(d.weekStart, isFiveStar)} ({invoicePeriodLabel(d.weekStart)})</span><b>{money(d.commission)}</b></li>)}
+          {dispatcherPaymentsThisWeek.map(d => <li key={d.weekStart}><span>{t('Gleiby')} — {t('comisión del')} {t('Invoice')} #{invoiceNo(d.weekStart)} ({invoicePeriodLabel(d.weekStart)})</span><b>{money(d.commission)}</b></li>)}
           {weekManualSalaries.map(m => <li key={m.id}><span>{m.driverId ? driverNameFor(m.driverId) : m.payeeName}{m.notes ? ` · ${m.notes}` : ''}</span><b>{money(m.amount)}</b></li>)}
         </ul>
       </div>}
@@ -453,7 +452,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
 
     {!tableOnly && <>
 
-    {!isFiveStar && <>
+    <>
     <button type="button" className={styles.textButton} onClick={() => setSalariosOpen(o => !o)}><MoreVertical size={15} /> {t('Editar salarios pagados a mano')}</button>
     {salariosOpen && <div className={styles.rowDetail}>
       <h3>{t('Salarios pagados a mano')}</h3>
@@ -504,7 +503,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
     </div>}
 
 
-    </>}
+    </>
 
     {moreOpen && <div className={styles.moreOverlay} role="dialog" aria-label={t('Más opciones')}>
       <div className={styles.morePanel}>
@@ -514,8 +513,8 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         </div>
         <nav className={styles.tabs} aria-label={t('Secciones de más opciones')}>
           <button aria-pressed={moreTab === 'dispatcher'} onClick={() => setMoreTab('dispatcher')}>{t('Dispatcher')} <span className={styles.count}>{invoiceTag}</span></button>
-          {!isFiveStar && <button aria-pressed={moreTab === 'insurance'} onClick={() => setMoreTab('insurance')}><ShieldCheck size={14} /> {t('Seguro')}</button>}
-          {!isFiveStar && <button aria-pressed={moreTab === 'config'} onClick={() => setMoreTab('config')}><Settings size={14} /> {t('Configuración')}</button>}
+          <button aria-pressed={moreTab === 'insurance'} onClick={() => setMoreTab('insurance')}><ShieldCheck size={14} /> {t('Seguro')}</button>
+          <button aria-pressed={moreTab === 'config'} onClick={() => setMoreTab('config')}><Settings size={14} /> {t('Configuración')}</button>
           <button aria-pressed={moreTab === 'lock'} onClick={() => setMoreTab('lock')}><Lock size={14} /> {t('Cerrar semana')}</button>
         </nav>
 

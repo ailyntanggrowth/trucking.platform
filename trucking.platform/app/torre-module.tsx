@@ -9,7 +9,6 @@ import { supabaseBrowser } from '../lib/supabase-browser';
 import { dayLabel, money } from '../lib/format';
 import TorreWhatsApp from './torre-whatsapp';
 import TorreWaAlert from './torre-wa-alert';
-import { useIsFiveStar } from '../lib/company-context';
 import styles from './torre.module.css';
 
 // Las fotos del teléfono pesan mucho: se reducen antes de subirlas, sin bajar
@@ -40,7 +39,6 @@ function usableFile(file: File): File | null {
 }
 
 export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreController; loads: LoadsController; fleet: FleetController; t: (es: string) => string }) {
-  const isFiveStar = useIsFiveStar();
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
   const drivers = fleet.state.drivers.filter(d => d.active).sort((a, b) => a.name.localeCompare(b.name));
@@ -112,9 +110,9 @@ export default function TorreModule({ torre, loads, fleet, t }: { torre: TorreCo
   }
 
   return <div className={styles.torre}>
-    {!isFiveStar && <TorreWaAlert getAccessToken={torre.getAccessToken} t={t} />}
+    <TorreWaAlert getAccessToken={torre.getAccessToken} t={t} />
     {torre.error && <div role="alert" className={styles.error}>{torre.error}</div>}
-    {!isFiveStar && <TorreWhatsApp getAccessToken={torre.getAccessToken} drivers={drivers} t={t} />}
+    <TorreWhatsApp getAccessToken={torre.getAccessToken} drivers={drivers} t={t} />
 
     <form className={styles.card} onSubmit={upload}>
       <h3>{t('Subir una carga')}</h3>

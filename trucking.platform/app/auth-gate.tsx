@@ -7,7 +7,9 @@ import styles from './auth-gate.module.css';
 
 type View = 'login' | 'forgot';
 
-export default function AuthGate({ auth, lang, t, children }: { auth: AuthController; lang: Lang; t: (es: string) => string; children: ReactNode }) {
+// title: el nombre de la compañía de este teléfono (M&A KING o FIVE STAR), o
+// vacío la primera vez: así nadie ve el nombre de la otra compañía.
+export default function AuthGate({ auth, lang, t, children, title = '', onBack }: { auth: AuthController; lang: Lang; t: (es: string) => string; children: ReactNode; title?: string; onBack?: () => void }) {
   const [view, setView] = useState<View>('login');
   // Si la carga inicial pasa de 6 segundos, se ofrece recargar en vez de
   // dejar solo el logo (pantalla "en blanco").
@@ -111,7 +113,7 @@ export default function AuthGate({ auth, lang, t, children }: { auth: AuthContro
   return <div className={styles.screen}>
     <div className={styles.card}>
       <div className={styles.logo} aria-hidden="true"><Truck size={26} strokeWidth={1.75} /></div>
-      <h1>M&amp;A KING</h1>
+      {title ? <h1>{title}</h1> : <h1>{t('Bienvenido')}</h1>}
       <p className={styles.subtitle}>{t('Escribe tu correo y tu contraseña para entrar.')}</p>
       <form onSubmit={submitLogin}>
         <label>{t('Correo')}<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>
@@ -120,6 +122,7 @@ export default function AuthGate({ auth, lang, t, children }: { auth: AuthContro
         <button type="submit" className={styles.primary} disabled={busy}>{busy ? t('Entrando…') : t('Iniciar sesión')}</button>
       </form>
       <button onClick={() => { setView('forgot'); setError(''); }}>{t('¿Olvidaste tu contraseña?')}</button>
+      {onBack && <button type="button" onClick={onBack}>← {t('Volver a elegir compañía')}</button>}
     </div>
   </div>;
 }
