@@ -25,6 +25,6 @@ export const roleDescription = (role: Role) => ({
   driver: 'Solo sus propias cargas',
 }[role]);
 export const roleTone = (role: Role) => ({
-  owner: '#8B102A', admin: '#8B102A', dispatcher: '#1e4e8c', driver: '#6b3fa0',
+  owner: 'var(--brand,#8B102A)', admin: 'var(--brand,#8B102A)', dispatcher: '#1e4e8c', driver: '#6b3fa0',
 }[role]);
 export type Profile = { id: string; email: string; name: string; role: Role; active: boolean; lastSignInAt: string | null; driverId: string | null };

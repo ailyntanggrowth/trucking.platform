@@ -10,7 +10,7 @@ import { UserPlus, Users, UserCheck, UserX, Search } from 'lucide-react';
 import styles from './users.module.css';
 
 type Tab = 'todos' | 'activos' | 'pendientes' | 'inactivos';
-const AVATAR_TONES = ['#8B102A', '#1e4e8c', '#8a5a00', '#1f7a4d', '#6b3fa0', '#a12b2b'];
+const AVATAR_TONES = ['var(--brand,#8B102A)', '#1e4e8c', '#8a5a00', '#1f7a4d', '#6b3fa0', '#a12b2b'];
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
 function hashIndex(s: string) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 function status(p: Profile): 'activo' | 'pendiente' | 'inactivo' { return !p.active ? 'inactivo' : !p.lastSignInAt ? 'pendiente' : 'activo'; }
@@ -162,11 +162,11 @@ export default function UsersModule({ auth, lang, t }: { auth: AuthController; l
       <h3>{t('Niveles de Permisos')}</h3>
       <ul>{ROLE_VALUES.map(r => <li key={r}><span className={styles.dot} style={{ background: roleTone(r) }} /> <strong>{t(roleLabel(r))}</strong> <span>{t(roleDescription(r))}</span></li>)}</ul>
     </section>
-    {auth.profile?.role === 'owner' && <section style={{ marginTop: 24, padding: 16, border: '1px solid #e3dadd', borderRadius: 12 }}>
+    {auth.profile?.role === 'owner' && <section style={{ marginTop: 24, padding: 16, border: '1px solid var(--brand-border,#e3dadd)', borderRadius: 12 }}>
       <h3 style={{ margin: '0 0 4px' }}>{t('Asistente de IA (Claude)')}</h3>
       <p style={{ margin: '0 0 12px', color: '#59616d' }}>{t('Comprueba que la clave guardada en Vercel funciona. No cambia ningún dato.')}</p>
       <button type="button" disabled={aiBusy} onClick={() => void testClaude()}>{aiBusy ? t('Probando…') : t('Probar conexión')}</button>
-      {aiCheck && <p role="status" style={{ margin: '12px 0 0', color: aiCheck.ok ? '#1f7a4d' : '#8b102a', fontWeight: 600 }}>{aiCheck.ok ? '✅ ' : '⚠️ '}{aiCheck.message}</p>}
+      {aiCheck && <p role="status" style={{ margin: '12px 0 0', color: aiCheck.ok ? '#1f7a4d' : 'var(--brand,#8b102a)', fontWeight: 600 }}>{aiCheck.ok ? '✅ ' : '⚠️ '}{aiCheck.message}</p>}
     </section>}
   </div>;
 }

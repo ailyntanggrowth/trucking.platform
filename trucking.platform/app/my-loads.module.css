@@ -1,14 +1,14 @@
-.wrap { color:#30282a; padding-top:8px; }
+.wrap { color:var(--brand-ink,#30282a); padding-top:8px; }
 .wrap button { font:inherit; cursor:pointer; }
 
 .statCards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
-.statCard { background:white; border:1px solid #e3dadd; border-radius:12px; padding:14px; }
-.statIcon { display:inline-flex; width:26px; height:26px; border-radius:7px; align-items:center; justify-content:center; background:#f5ebed; color:#8B102A; margin-bottom:6px; }
+.statCard { background:white; border:1px solid var(--brand-border,#e3dadd); border-radius:12px; padding:14px; }
+.statIcon { display:inline-flex; width:26px; height:26px; border-radius:7px; align-items:center; justify-content:center; background:var(--brand-tint,#f5ebed); color:var(--brand,#8B102A); margin-bottom:6px; }
 .statLabel { display:block; font-size:13px; font-weight:700; color:#59616D; }
 .statCard strong { display:block; font-size:22px; color:#11151B; margin-top:4px; }
 
 .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0; }
-.card { display:flex; flex-direction:column; gap:8px; padding:16px; border:1px solid #e3dadd; border-radius:12px; background:white; }
+.card { display:flex; flex-direction:column; gap:8px; padding:16px; border:1px solid var(--brand-border,#e3dadd); border-radius:12px; background:white; }
 .cardTop { display:flex; justify-content:space-between; align-items:center; gap:8px; }
 .loadNumber { font-size:12px; font-weight:700; color:#59616D; }
 .statusPill { font-size:12px; font-weight:700; padding:3px 10px; border-radius:20px; background:#E1EBFB; color:#1e4e8c; white-space:nowrap; }

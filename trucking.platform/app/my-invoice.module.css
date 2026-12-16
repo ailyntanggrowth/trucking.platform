@@ -1,29 +1,29 @@
-.wrap { color:#30282a; padding-top:8px; }
-.wrap button { font:inherit; font-size:14px; min-height:34px; padding:6px 10px; border:1px solid #d6c6cb; border-radius:9px; background:white; cursor:pointer; }
-.wrap button:hover { background:#f5ebed; }
+.wrap { color:var(--brand-ink,#30282a); padding-top:8px; }
+.wrap button { font:inherit; font-size:14px; min-height:34px; padding:6px 10px; border:1px solid var(--brand-border-2,#d6c6cb); border-radius:9px; background:white; cursor:pointer; }
+.wrap button:hover { background:var(--brand-tint,#f5ebed); }
 
 .weekBar { display:flex; align-items:center; gap:10px; margin:14px 0; }
 .weekBar span { font-weight:700; color:#11151B; font-size:14px; }
 
-.invoiceCard { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; background:linear-gradient(135deg,#3a0d17,#8B102A); color:white; border-radius:16px; padding:32px 20px; margin:14px 0; }
-.invoiceIcon { width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.15); display:grid; place-items:center; color:#F0DEE3; }
-.invoiceLabel { font-size:13px; color:#F0DEE3; max-width:340px; }
+.invoiceCard { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; background:linear-gradient(135deg,var(--brand-deepest,#3a0d17),var(--brand,#8B102A)); color:white; border-radius:16px; padding:32px 20px; margin:14px 0; }
+.invoiceIcon { width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.15); display:grid; place-items:center; color:var(--brand-tint-2,#F0DEE3); }
+.invoiceLabel { font-size:13px; color:var(--brand-tint-2,#F0DEE3); max-width:340px; }
 .invoiceAmount { font-size:40px; font-weight:800; }
-.invoiceSub { font-size:13px; color:#F0DEE3; }
+.invoiceSub { font-size:13px; color:var(--brand-tint-2,#F0DEE3); }
 
 .note { font-size:13px; color:#59616D; text-align:center; }
 
 .wrap h3 { font-size:16px; color:#11151B; margin:22px 0 10px; }
-.tableWrap { overflow-x:auto; border:1px solid #e3dadd; border-radius:14px; background:white; }
+.tableWrap { overflow-x:auto; border:1px solid var(--brand-border,#e3dadd); border-radius:14px; background:white; }
 .dataTable { width:100%; border-collapse:collapse; min-width:0; font-size:13px; }
-.dataTable th { text-align:left; font-size:10px; letter-spacing:.3px; text-transform:uppercase; color:#59616D; padding:8px 6px; border-bottom:1px solid #e3dadd; white-space:nowrap; }
+.dataTable th { text-align:left; font-size:10px; letter-spacing:.3px; text-transform:uppercase; color:#59616D; padding:8px 6px; border-bottom:1px solid var(--brand-border,#e3dadd); white-space:nowrap; }
 .dataTable td { padding:7px 6px; border-bottom:1px solid #f0e9e9; white-space:nowrap; }
 .dataTable tr:last-child td { border-bottom:0; }
 .tableSub { color:#59616D; }
 .empty { color:#59616D; padding:14px; margin:0; }
 .historyRow { cursor:pointer; }
 .historyRow:hover td { background:#FBF8F6; }
-.rowActive td { background:#F5EBED; }
+.rowActive td { background:var(--brand-tint,#F5EBED); }
 
 .statusBadge { display:inline-block; font-size:12px; font-weight:700; padding:4px 12px; border-radius:20px; }
 .statusPaid { background:#DFF5E9; color:#1f7a4d; }
@@ -31,7 +31,7 @@
 .invoiceCard .statusBadge { margin-top:4px; }
 
 .downloadRow { display:flex; justify-content:center; margin:10px 0 0; }
-.printInvoiceNumber { display:none; margin:0; font-weight:800; color:#8B102A; }
+.printInvoiceNumber { display:none; margin:0; font-weight:800; color:var(--brand,#8B102A); }
 
 /* "Descargar PDF" (pedido explícito): al imprimir SOLO debe quedar la
    tabla "Cargas que forman este total" — nada de barra de semana, tarjeta
@@ -56,5 +56,5 @@
   .printSection .dataTable th { font-size:14px; padding:12px 10px; }
   .printSection .dataTable td { padding:14px 10px; }
   .printSection tbody tr:last-child td { font-size:20px; padding-top:18px; }
-  .printSection tbody tr:last-child td:last-child { font-size:34px; font-weight:800; color:#8B102A; }
+  .printSection tbody tr:last-child td:last-child { font-size:34px; font-weight:800; color:var(--brand,#8B102A); }
 }

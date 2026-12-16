@@ -197,7 +197,7 @@ export default function FuelModule({ fuel, fleet, loads, settlements, lang, t }:
         </ul>
         {g.group && <p className={`${styles.tableSub} ${styles.mudflapRow}`}><b className={styles.mudflapName}>{t('Total')} {g.group}</b><span className={styles.mudflapLeader} aria-hidden="true" /><b className={styles.mudflapAmount}>{money(g.retailTotal)}</b></p>}
       </div>) : <p className={styles.empty}>{t('No hay transacciones de combustible en esta semana todavía.')}</p>}
-      {weeklySummary.groups.length > 0 && <p className={styles.mudflapRow} style={{ borderTop: '1px solid #e3dadd', paddingTop: 8, marginTop: 8 }}>
+      {weeklySummary.groups.length > 0 && <p className={styles.mudflapRow} style={{ borderTop: '1px solid var(--brand-border,#e3dadd)', paddingTop: 8, marginTop: 8 }}>
         <b className={styles.mudflapName}>{t('Total sin descuentos')}</b><span className={styles.mudflapLeader} aria-hidden="true" /><b className={styles.mudflapAmount}>{money(weeklySummary.grandRetailTotal)}</b>
       </p>}
       {weeklySummary.groups.length > 0 && <p className={styles.mudflapRow} style={{ marginTop: 0 }}>

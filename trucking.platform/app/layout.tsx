@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./theme.css";
 
 export const metadata: Metadata = {
   title: "M&A King Truck Service",

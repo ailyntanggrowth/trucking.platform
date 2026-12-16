@@ -46,7 +46,7 @@ function entregaLabel(l: Load) {
 // configuración de %/tramos, cerrar-reabrir invoice) siguen detrás del
 // botón "⚙️ Más opciones".
 type MoreTab = 'dispatcher' | 'insurance' | 'config' | 'lock';
-const AVATAR_TONES = ['#8B102A', '#1e4e8c', '#8a5a00', '#1f7a4d', '#6b3fa0', '#a12b2b'];
+const AVATAR_TONES = ['var(--brand,#8B102A)', '#1e4e8c', '#8a5a00', '#1f7a4d', '#6b3fa0', '#a12b2b'];
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
 function Avatar({ name, index }: { name: string; index: number }) {
   return <span className={styles.avatar} style={{ background: AVATAR_TONES[index % AVATAR_TONES.length] }}>{initials(name)}</span>;

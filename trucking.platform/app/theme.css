@@ -1,0 +1,29 @@
+/* Colores de Five Star (azul marino). M&A King no define nada: usa los colores
+   vino escritos como valor por defecto en cada var(--brand..., color). */
+:root[data-brand="fivestar"] {
+  --brand: #14315C;
+  --brand-soft: #5C7AA8;
+  --brand-line: #4F668F;
+  --brand-deepest: #0B1A33;
+  --brand-deep: #0E2444;
+  --brand-mid: #1B3A66;
+  --brand-muted: #5C6675;
+  --brand-ink: #262B33;
+  --brand-night: #111A2B;
+  --brand-tint: #E9EEF6;
+  --brand-tint-3: #ECF1F8;
+  --brand-tint-4: #E9EEF6;
+  --brand-tint-2: #DCE5F2;
+  --brand-tint-5: #E4E9F1;
+  --brand-border: #DADFE8;
+  --brand-border-2: #C5CEDC;
+  --brand-border-3: #BCC6D6;
+  --brand-border-4: #C3CDDD;
+  --brand-border-5: #BFC5CF;
+  --brand-border-6: #BCC2CC;
+  --brand-on-dark: #D5DEEB;
+  --brand-on-dark-2: #B3C1D8;
+  --brand-on-dark-3: #CBD8EE;
+  --brand-rgb: 20,49,92;
+  --brand-deep-rgb: 10,22,45;
+}
