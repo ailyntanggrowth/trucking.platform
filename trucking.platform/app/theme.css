@@ -28,20 +28,21 @@
   --brand-deep-rgb: 10,22,45;
 }
 
-/* Five Star: barra blanca con la parte de arriba azul marino. */
-:root[data-brand="fivestar"] .drawer { background:#FFFFFF; color:#14315C; }
-:root[data-brand="fivestar"] .drawer .brandRow { margin:-30px -16px 16px; padding:30px 16px 20px; background:#14315C; }
-:root[data-brand="fivestar"] .drawer .brand,
-:root[data-brand="fivestar"] .drawer .brand span { color:#FFFFFF; }
-:root[data-brand="fivestar"] .drawer .brandMark { background:#C5A46D; border-color:#C5A46D; color:#14315C; }
-:root[data-brand="fivestar"] .drawer .companyMenu { top:82px; left:16px; right:16px; border:1px solid #DADFE8; }
-:root[data-brand="fivestar"] .drawer .companyError { margin:0 8px 12px; color:#8a1c20; }
-:root[data-brand="fivestar"] .drawer .workspaceLabel { color:#5C6675; }
-:root[data-brand="fivestar"] .drawer .navItem { color:#14315C; }
-:root[data-brand="fivestar"] .drawer .navIconWrap { color:#14315C; }
-:root[data-brand="fivestar"] .drawer .navItem:hover { background:#E9EEF6; color:#14315C; }
-:root[data-brand="fivestar"] .drawer .navItem.active { background:#C5A46D; border-color:#C5A46D; color:#2E2410; }
-:root[data-brand="fivestar"] .drawer .navItem.active .navIconWrap { color:#2E2410; }
-:root[data-brand="fivestar"] .drawer .sidebarBottom::before { border-top-color:#DADFE8; }
-:root[data-brand="fivestar"] .drawer .signOutBtn { color:#14315C; background:#FFFFFF; border-color:#C5CEDC; }
-:root[data-brand="fivestar"] .drawer .signOutBtn:hover { background:#E9EEF6; }
+/* Barra de las dos compañías: blanca con la parte de arriba del color de la
+   compañía (M&A vino, Five Star azul marino, según las variables de arriba). */
+html:root .drawer { background:#FFFFFF; color:var(--brand,#8B102A); }
+html:root .drawer .brandRow { margin:-30px -16px 16px; padding:30px 16px 20px; background:var(--brand,#8B102A); }
+html:root .drawer .brand,
+html:root .drawer .brand span { color:#FFFFFF; }
+html:root .drawer .brandMark { background:#C5A46D; border-color:#C5A46D; color:var(--brand,#8B102A); }
+html:root .drawer .companyMenu { top:82px; left:16px; right:16px; border:1px solid var(--brand-border,#E3DADD); }
+html:root .drawer .companyError { margin:0 8px 12px; color:#8a1c20; }
+html:root .drawer .workspaceLabel { color:var(--brand-muted,#6D6064); }
+html:root .drawer .navItem { color:var(--brand,#8B102A); }
+html:root .drawer .navIconWrap { color:var(--brand,#8B102A); }
+html:root .drawer .navItem:hover { background:var(--brand-tint,#F5EBED); color:var(--brand,#8B102A); }
+html:root .drawer .navItem.active { background:#C5A46D; border-color:#C5A46D; color:#2E2410; }
+html:root .drawer .navItem.active .navIconWrap { color:#2E2410; }
+html:root .drawer .sidebarBottom::before { border-top-color:var(--brand-border,#E3DADD); }
+html:root .drawer .signOutBtn { color:var(--brand,#8B102A); background:#FFFFFF; border-color:var(--brand-border-2,#D6C6CB); }
+html:root .drawer .signOutBtn:hover { background:var(--brand-tint,#F5EBED); }

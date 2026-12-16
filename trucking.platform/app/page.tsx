@@ -295,7 +295,7 @@ export default function Home() {
                 .edgeZone { position:fixed; top:0; left:0; width:20px; height:100vh; z-index:40; touch-action:none; }
                 .drawerBackdrop { position:fixed; inset:0; background:rgba(var(--brand-deep-rgb,20,8,12),.45); z-index:45; opacity:0; transition:opacity 280ms ease; }
                 .drawerBackdrop.isOpen { opacity:1; }
-                .drawer { position:fixed; top:0; left:0; height:100vh; width:min(300px,86vw); z-index:48; background:var(--brand-drawer,#741B2F); color:var(--brand-on-dark,#EBD5DA); padding:30px 16px 24px; display:flex; flex-direction:column; overflow-y:auto; touch-action:none; transform:translateX(calc(-100% - 24px)); transition:transform 320ms cubic-bezier(.16,1,.3,1); box-shadow:6px 0 24px #11151B30; }
+                .drawer { position:fixed; top:0; left:0; height:100vh; width:min(300px,86vw); z-index:48; background:#FFFFFF; color:var(--brand-on-dark,#EBD5DA); padding:30px 16px 24px; display:flex; flex-direction:column; overflow-y:auto; touch-action:none; transform:translateX(calc(-100% - 24px)); transition:transform 320ms cubic-bezier(.16,1,.3,1); box-shadow:6px 0 24px #11151B30; }
                 .drawer.open { transform:translateX(0); }
                 .brandButton { border:0; width:100%; cursor:pointer; }
                 .brand { display: flex; gap: 12px; align-items: center; padding: 0 8px 40px; color: white; text-align:left; background:transparent; }
@@ -322,7 +322,7 @@ export default function Home() {
                 .companyMenu button { border:0; background:transparent; color:#1d2229; text-align:left; padding:12px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; }
                 .companyMenu button:hover, .companyMenu button.selected { background:var(--brand-tint,#f5ebed); color:var(--brand,#8B102A); }
                 .companyError { margin:-28px 8px 16px; font-size:12px; color:#ffb4a9; }
-                .companyBadge { background:#C5A46D; color:#3a2a08; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:800; }
+                .companyBadge { white-space:nowrap; background:#C5A46D; color:#3a2a08; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:800; }
 
                 .content { max-width: 1920px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 48px) 40px; animation:enterPanel 320ms ease-out; }
                 @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap');
