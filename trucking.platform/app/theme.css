@@ -24,7 +24,24 @@
   --brand-on-dark: #D5DEEB;
   --brand-on-dark-2: #B3C1D8;
   --brand-on-dark-3: #CBD8EE;
-  --brand-drawer: #1E4273;
   --brand-rgb: 20,49,92;
   --brand-deep-rgb: 10,22,45;
 }
+
+/* Five Star: barra blanca con la parte de arriba azul marino. */
+:root[data-brand="fivestar"] .drawer { background:#FFFFFF; color:#14315C; }
+:root[data-brand="fivestar"] .drawer .brandRow { margin:-30px -16px 16px; padding:30px 16px 20px; background:#14315C; }
+:root[data-brand="fivestar"] .drawer .brand,
+:root[data-brand="fivestar"] .drawer .brand span { color:#FFFFFF; }
+:root[data-brand="fivestar"] .drawer .brandMark { background:#C5A46D; border-color:#C5A46D; color:#14315C; }
+:root[data-brand="fivestar"] .drawer .companyMenu { top:82px; left:16px; right:16px; border:1px solid #DADFE8; }
+:root[data-brand="fivestar"] .drawer .companyError { margin:0 8px 12px; color:#8a1c20; }
+:root[data-brand="fivestar"] .drawer .workspaceLabel { color:#5C6675; }
+:root[data-brand="fivestar"] .drawer .navItem { color:#14315C; }
+:root[data-brand="fivestar"] .drawer .navIconWrap { color:#14315C; }
+:root[data-brand="fivestar"] .drawer .navItem:hover { background:#E9EEF6; color:#14315C; }
+:root[data-brand="fivestar"] .drawer .navItem.active { background:#C5A46D; border-color:#C5A46D; color:#2E2410; }
+:root[data-brand="fivestar"] .drawer .navItem.active .navIconWrap { color:#2E2410; }
+:root[data-brand="fivestar"] .drawer .sidebarBottom::before { border-top-color:#DADFE8; }
+:root[data-brand="fivestar"] .drawer .signOutBtn { color:#14315C; background:#FFFFFF; border-color:#C5CEDC; }
+:root[data-brand="fivestar"] .drawer .signOutBtn:hover { background:#E9EEF6; }
