@@ -2,6 +2,7 @@
 import type { FleetController } from '../lib/use-fleet';
 import { isCargoDriver } from '../lib/fleet';
 import { Users } from 'lucide-react';
+import { useIsFiveStar } from '../lib/company-context';
 import styles from './cargas-flota.module.css';
 
 // Módulo "Choferes Activos" (pedido explícito, 3 dic): lo que antes era la tira
@@ -12,7 +13,8 @@ const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro'] as const;
 const GROUP_TONE: Record<string, string> = { Mario: 'wine', 'Owner Operators': 'blue', 'Lázaro': 'green' };
 
 export default function ActiveDriversModule({ fleet, t }: { fleet: FleetController; t: (es: string) => string }) {
-  const activeByGroup = FLEET_GROUPS.map(g => ({ group: g, drivers: fleet.state.drivers.filter(d => d.active && d.group === g && isCargoDriver(d)) }));
+  const isFiveStar = useIsFiveStar();
+  const activeByGroup = FLEET_GROUPS.filter(g => !isFiveStar || g !== 'Mario').map(g => ({ group: g, drivers: fleet.state.drivers.filter(d => d.active && d.group === g && isCargoDriver(d)) }));
   const total = activeByGroup.reduce((n, g) => n + g.drivers.length, 0);
 
   return <div className={styles.wrap}>

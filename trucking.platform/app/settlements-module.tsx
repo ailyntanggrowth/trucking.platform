@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, type FormEvent } from 'react';
+import { useIsFiveStar } from '../lib/company-context';
 import { splitTripsAtPayments,
   computeMarioSettlements, dispatcherCommissionDetail, invoiceNumberFor,
   weekStartOf, weekRange, isWeekLocked, fuelWeekStartOf, invoicePeriodLabel, truckInsuranceLines, type SettlementConfig,
@@ -26,6 +27,8 @@ import styles from './settlements.module.css';
 // lib/settlements.ts) — se agrega aquí también para poder verlas y
 // editarlas/cancelarlas en esta misma tabla, igual que los demás grupos.
 const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro', 'Dionisio'] as const;
+// Five Star (Lázaro): sus choferes y sus Owner Operators, sin Mario ni Dionisio.
+const FIVE_STAR_GROUPS = ['Lázaro', 'Owner Operators'] as const;
 const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 function entregaLabel(l: Load) {
   const pDay = l.pickupDate ? Number(l.pickupDate.slice(8, 10)) : null;
@@ -55,6 +58,7 @@ function Avatar({ name, index }: { name: string; index: number }) {
 export default function SettlementsModule({ settlements, loads, fuel, fleet, canEditLoads, tableOnly = false, lang, t }: {
   settlements: SettlementsController; loads: LoadsController; fuel: FuelController; fleet: FleetController; canEditLoads: boolean; tableOnly?: boolean; lang: Lang; t: (es: string) => string;
 }) {
+  const isFiveStar = useIsFiveStar();
   const { state, ready } = settlements;
   const [weekStart, setWeekStart] = useState(weekStartOf(today()));
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
@@ -89,7 +93,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
   const locked = isWeekLocked(weekEnd, state.weekLocks);
   const weekLock = state.weekLocks.find(w => w.weekEnd === weekEnd);
   const summaryDriverName = (id: string) => fleet.state.drivers.find(d => d.id === id)?.name || '';
-  const summaryGroups = FLEET_GROUPS.map(g => ({
+  const summaryGroups = (isFiveStar ? FIVE_STAR_GROUPS : FLEET_GROUPS).map(g => ({
     group: g,
     rows: loads.state.loads
       .filter(l => fleet.state.drivers.find(d => d.id === l.driverId)?.group === g && isOfficial(l) && l.status !== 'Cancelada' && l.status !== 'Reemplazada' && l.deliveryDate >= weekStart && l.deliveryDate < weekEnd)
@@ -382,7 +386,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         <div className={styles.actions}><button type="submit" className={styles.primary} disabled={loadEditorBusy}>{loadEditorBusy ? t('Guardando…') : t('Guardar')}</button><button type="button" disabled={loadEditorBusy} onClick={() => { setLoadEditor(null); setLoadEditorError(''); }}>{t('Cancelar')}</button></div>
       </form>}
 
-      {!tableOnly && <>
+      {!tableOnly && !isFiveStar && <>
       <h2>{t('Esta semana')}</h2>
       <div className={styles.statCards}>
         <div className={styles.statCard} data-tone="blue"><span className={styles.statIcon} aria-hidden="true"><Truck size={16} /></span><span className={styles.statLabel}>{t('Cargas realizadas (choferes de Mario)')}</span><strong>{ready2 ? money(cargasRealizadas) : '—'}</strong></div>
@@ -447,6 +451,7 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
 
     {!tableOnly && <>
 
+    {!isFiveStar && <>
     <button type="button" className={styles.textButton} onClick={() => setSalariosOpen(o => !o)}><MoreVertical size={15} /> {t('Editar salarios pagados a mano')}</button>
     {salariosOpen && <div className={styles.rowDetail}>
       <h3>{t('Salarios pagados a mano')}</h3>
@@ -497,6 +502,8 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
     </div>}
 
 
+    </>}
+
     {moreOpen && <div className={styles.moreOverlay} role="dialog" aria-label={t('Más opciones')}>
       <div className={styles.morePanel}>
         <div className={styles.morePanelHeader}>
@@ -505,8 +512,8 @@ export default function SettlementsModule({ settlements, loads, fuel, fleet, can
         </div>
         <nav className={styles.tabs} aria-label={t('Secciones de más opciones')}>
           <button aria-pressed={moreTab === 'dispatcher'} onClick={() => setMoreTab('dispatcher')}>{t('Dispatcher')} <span className={styles.count}>#{invoiceNumber}</span></button>
-          <button aria-pressed={moreTab === 'insurance'} onClick={() => setMoreTab('insurance')}><ShieldCheck size={14} /> {t('Seguro')}</button>
-          <button aria-pressed={moreTab === 'config'} onClick={() => setMoreTab('config')}><Settings size={14} /> {t('Configuración')}</button>
+          {!isFiveStar && <button aria-pressed={moreTab === 'insurance'} onClick={() => setMoreTab('insurance')}><ShieldCheck size={14} /> {t('Seguro')}</button>}
+          {!isFiveStar && <button aria-pressed={moreTab === 'config'} onClick={() => setMoreTab('config')}><Settings size={14} /> {t('Configuración')}</button>}
           <button aria-pressed={moreTab === 'lock'} onClick={() => setMoreTab('lock')}><Lock size={14} /> {t('Cerrar semana')}</button>
         </nav>
 

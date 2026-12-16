@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../lib/loads';
 import { getTripDismissals, setTripDismissed, type TripDismissal } from '../lib/trip-dismissals-actions';
 import { splitPayDeductionPct, showsLazaroTrip } from '../lib/fleet';
+import { useIsFiveStar } from '../lib/company-context';
 import { driverPayForGross, weekStartOf, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../lib/settlements';
 import type { LoadsController } from '../lib/use-loads';
 import type { FleetController } from '../lib/use-fleet';
@@ -18,7 +19,11 @@ const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro'] as const;
 
 export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, t, initialFilter }: { loads: LoadsController; fleet: FleetController; settlements: SettlementsController; canEdit: boolean; lang: Lang; t: (es: string) => string; initialFilter?: string }) {
   const { state, ready } = loads;
-  const [groupFilter, setGroupFilter] = useState<string | null>('Mario'); // sin "Todos los grupos" (3 dic): abre en Mario
+  const [chosenGroup, setGroupFilter] = useState<string | null>('Mario'); // sin "Todos los grupos" (3 dic): abre en Mario
+  // Five Star (Lázaro): solo sus grupos, sin Mario.
+  const isFiveStar = useIsFiveStar();
+  const groups: readonly string[] = isFiveStar ? ['Lázaro', 'Owner Operators'] : FLEET_GROUPS;
+  const groupFilter = isFiveStar && chosenGroup !== 'Owner Operators' ? 'Lázaro' : chosenGroup;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   // Pago real del chofer de Mario por viaje (pedido explícito): puede ser
@@ -53,7 +58,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
   // Recordatorio de pago semanal (pedido explícito): cuándo salió cada
   // chofer de FL y qué cargas ha hecho desde entonces, para saber cuándo y
   // cuánto pagarle aunque se pase semanas sin volver.
-  const tripDrivers = fleet.state.drivers.filter(d => (FLEET_GROUPS as readonly string[]).includes(d.group) && (!groupFilter || d.group === groupFilter));
+  const tripDrivers = fleet.state.drivers.filter(d => groups.includes(d.group) && (!groupFilter || d.group === groupFilter));
   // Un viaje ya pagado (grupo Mario) sale de la lista solo — ya no hace
   // falta seguir recordándolo (pedido explícito).
   const driverTrips = ready ? splitTripsAtPayments(computeDriverTrips(tripDrivers, state.loads, today()), settlements.state.marks, today()).filter(trip => {
@@ -164,7 +169,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
     </section>
 
     <nav className={styles.tabs} aria-label={t('Grupos de la flota')}>
-      {FLEET_GROUPS.map(g => <button key={g} aria-pressed={groupFilter === g} onClick={() => changeGroup(g)}>{t(g)}</button>)}
+      {groups.map(g => <button key={g} aria-pressed={groupFilter === g} onClick={() => changeGroup(g)}>{t(g)}</button>)}
     </nav>
 
     <section className={styles.tripBox}>
@@ -192,7 +197,7 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             // pagado (lo que le da a Mario) — pero solo el viaje YA CERRADO
             // (returnedToFl), nunca el que sigue en curso, para no perder de
             // vista cuánto lleva acumulado hasta que vuelva a salir de FL.
-            const canMarkThis = isMario || (isOwnerOperator && trip.returnedToFl);
+            const canMarkThis = isMario || (!isFiveStar && isOwnerOperator && trip.returnedToFl);
             const amountForMarking = isMario ? estimatedPay : marioCut;
             const splitPct = isMario ? splitPayDeductionPct(trip.driverName) : null;
             // El pago se archiva por la semana en que REALMENTE se pagó (pedido
@@ -235,7 +240,8 @@ export default function LoadsModule({ loads, fleet, settlements, canEdit, lang, 
             </p>}
             {/* Owner Operators (pedido explícito, 12 dic): total de cargas − 12% de Mario = lo que le queda al chofer.
                 Sin combustible (no tiene tarjeta). Sale también en el viaje que sigue en curso. */}
-            {isOwnerOperator && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(settlements.state.config.ownerOperatorCutPct * 1000) / 10}% ({t('Mario')}):</b> −{money(marioCut)} <span className={styles.tripDivider}>=</span> <b>{t('Le queda al chofer:')} {money(gross - marioCut)}</b></p>}
+            {isOwnerOperator && isFiveStar && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)}</p>}
+            {isOwnerOperator && !isFiveStar && <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(settlements.state.config.ownerOperatorCutPct * 1000) / 10}% ({t('Mario')}):</b> −{money(marioCut)} <span className={styles.tripDivider}>=</span> <b>{t('Le queda al chofer:')} {money(gross - marioCut)}</b></p>}
             {canMarkThis && <>
               {isOwnerOperator ? null : splitPct !== null
                 ? <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)} <span className={styles.tripDivider}>—</span> <b>{t('Menos')} {Math.round(splitPct * 1000) / 10}%:</b> −{money(gross * splitPct)} <span className={styles.tripDivider}>=</span> <b>{money(gross * (1 - splitPct))}</b></p>

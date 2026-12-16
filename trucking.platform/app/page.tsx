@@ -21,6 +21,7 @@ import AuthGate from "./auth-gate";
 import TorreModule from "./torre-module";
 import { useTorre } from "../lib/use-torre";
 import { listCompanies, switchCompany, type CompanyList } from "../lib/company-actions";
+import { CompanyContext } from "../lib/company-context";
 
 // Cargas y Choferes y Flota se fusionaron en una sola entrada de menú (pedido
 // directo de la dueña) —  "Mis Cargas" y
@@ -67,13 +68,15 @@ export default function Home() {
   const inOtherCompany = !!companyList && companyList.activeId!==companyList.ownId;
   // Colores por compañía (15 dic 2026): Five Star en azul marino (app/theme.css); M&A sin cambios.
   // Se recuerda en el navegador para que al recargar no parpadee el color de M&A.
+  const [isFiveStar,setIsFiveStar] = useState(false);
   useEffect(()=>{
     const root=document.documentElement;
-    if(auth.status==='signedOut'){ delete root.dataset.brand; return; }
+    if(auth.status==='signedOut'){ delete root.dataset.brand; setIsFiveStar(false); return; }
     let brand='';
     try{ brand=localStorage.getItem('brand')||''; }catch{}
     if(companyList){ brand=companyList.activeId===FIVE_STAR_COMPANY_ID?'fivestar':''; try{ localStorage.setItem('brand',brand); }catch{} }
     if(brand) root.dataset.brand=brand; else delete root.dataset.brand;
+    setIsFiveStar(brand==='fivestar');
   },[auth.status,companyList]);
   const [companyMenuOpen,setCompanyMenuOpen] = useState(false);
   const canSwitchCompany = realRole==='owner' && !!companyList && companyList.companies.length>1;
@@ -207,7 +210,7 @@ export default function Home() {
       element?.focus({preventScroll:true});
     });
   }
-  return <AuthGate auth={auth} lang={lang} t={t}><main className="shell">
+  return <AuthGate auth={auth} lang={lang} t={t}><CompanyContext.Provider value={isFiveStar}><main className="shell">
     <a className="skipLink" href="#main-content">{t('Saltar al contenido')}</a>
 
     <div className="edgeZone" onPointerDown={onEdgePointerDown} aria-hidden="true" />
@@ -231,8 +234,8 @@ export default function Home() {
     {activeModule===null ? <section className="landingHero" id="main-content" tabIndex={-1}>
       <div className="landingHeroInner">
         <p className="eyebrow">{t('TRUCK SERVICE · PANEL PRINCIPAL')}</p>
-        <h1>M&amp;A KING</h1>
-        <p className="heroGreeting">{t('Hola,')} {WELCOME_NAME}</p>
+        <h1>{isFiveStar ? 'FIVE STAR' : 'M&A KING'}</h1>
+        <p className="heroGreeting">{t('Hola,')} {isFiveStar ? 'Lázaro' : WELCOME_NAME}</p>
         <p className="subtitle">{t('Tus cargas, tu equipo y tus números en un solo lugar.')}</p>
         <button className="heroCta" onClick={()=>navigateTo(homeModule)}>{t('START')}</button>
         <p className="heroHint">{t('Desliza desde el borde izquierdo para abrir el menú.')}</p>
@@ -241,7 +244,7 @@ export default function Home() {
       <nav className="miniNav" aria-label={t('Acceso rápido')}>
         <button className="miniNavItem" onClick={()=>setDrawerOpen(true)}>☰ {t('Barra')}</button>
         {role==='owner' && activeModule!=='torre' && <button className="miniNavItem" onClick={()=>go('torre')}><TowerControl size={16} aria-hidden="true"/> <span>Torre<span className="torreExtra"> de Control</span></span>{torreBadge}</button>}
-        {inOtherCompany && activeCompany && <span className="companyBadge">🏢 {activeCompany.name}</span>}
+        {inOtherCompany && activeCompany && <span className="companyBadge">🏢 {brandTitle}</span>}
         <div className="navSpacer"/>
         <span className="dateBadge">📅 {new Intl.DateTimeFormat('es',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(`${today()}T12:00:00Z`))}</span>
       </nav>
@@ -250,7 +253,7 @@ export default function Home() {
           <div className="moduleHeroText">
             <p className="eyebrow">{t('MÓDULO')} {nav.find(item=>item.id===activeModule)?.icon} · {inOtherCompany && activeCompany ? activeCompany.name.toUpperCase() : 'M&A KING'}</p>
             <h1>{t(moduleNames[activeModule])}</h1>
-            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({choferes:'Los choferes activos de cada grupo.',recorrido:'El recorrido de cada chofer desde que salió de FL.',combustible:'Combustible de la operación.',finanzas:'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.',torre:'Las cargas que lee la IA. Solo la ves tú.'} as Record<string,string>)[activeModule] || '')}</p>
+            <p className="moduleHeroSubtitle">{t(role==='dispatcher' && activeModule==='finanzas' ? 'Las cargas que se entregan hoy y la tabla de cargas de la semana.' : ({choferes:'Los choferes activos de cada grupo.',recorrido:'El recorrido de cada chofer desde que salió de FL.',combustible:'Combustible de la operación.',finanzas: isFiveStar ? 'La tabla de cargas de la semana, para mandarle a Lázaro cada lunes.' : 'La tabla de cargas de la semana y el resumen de dinero, para mandarle a Mario cada lunes.',usuarios:'Usuarios, roles y permisos.',torre:'Las cargas que lee la IA. Solo la ves tú.'} as Record<string,string>)[activeModule] || '')}</p>
           </div>
           <div className="moduleHeroImage" aria-hidden="true" />
           <span className="moduleHeroTag" aria-hidden="true">More<br/>Than Trucks<br/>A Family</span>
@@ -401,5 +404,5 @@ export default function Home() {
                 .heroHint { color:var(--brand-on-dark-2,#D8B7BF); font-size:13px; margin-top:18px; }
                 @media(max-width:760px) { .landingHero { padding:0 20px 64px; align-items:flex-end; } .landingHero::before { background-position:76% 64%; } .landingHeroInner h1 { font-size:44px; } }
 `}</style>
-</main></AuthGate>;
+</main></CompanyContext.Provider></AuthGate>;
 }
