@@ -1,6 +1,6 @@
 'use server';
 import { supabaseServer } from './supabase-server';
-import { requireCaller, STAFF } from './auth-guard';
+import { requireCaller, requireWriter, STAFF } from './auth-guard';
 
 // Recorridos "quitados" de la lista de Cargas (pedido explícito, grupo Lázaro):
 // clave = chofer + día en que salió de FL, y cuándo se quitó. Solo oculta; no toca ninguna carga.
@@ -17,7 +17,7 @@ export async function getTripDismissals(accessToken: string): Promise<TripDismis
 }
 
 export async function setTripDismissed(accessToken: string, driverId: string, tripStart: string, dismissed: boolean): Promise<TripDismissal[]> {
-  const { companyId } = await requireCaller(accessToken, STAFF);
+  const { companyId } = await requireWriter(accessToken, STAFF);
   if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(tripStart)) throw new Error('Recorrido no válido.');
   const supabase = supabaseServer();
   // El chofer tiene que ser de ESTA compañía (nunca se confía en el id que manda el navegador).

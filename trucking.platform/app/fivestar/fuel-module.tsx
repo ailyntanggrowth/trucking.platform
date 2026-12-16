@@ -20,8 +20,8 @@ const groupLabel = (g: string) => g === '' ? 'Chofer sin grupo asignado' : g ===
 // aquí. Si más adelante hace falta de vuelta, se recupera del historial.
 // PANTALLA DE FIVE STAR — Combustible. Copia propia, separada de M&A
 // (app/fuel-module.tsx) el 16 dic 2026: lo que se cambie aquí no toca M&A.
-export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, lang, t }: {
-  fuel: FuelController; fleet: FleetController; loads: LoadsController; settlements: SettlementsController; lang: Lang; t: (es: string) => string;
+export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, lang, t, canEdit = true }: {
+  fuel: FuelController; fleet: FleetController; loads: LoadsController; settlements: SettlementsController; lang: Lang; canEdit?: boolean; t: (es: string) => string;
 }) {
   const { state, ready } = fuel;
   // Una sola semana (lunes a domingo, igual que el statement real) gobierna
@@ -220,9 +220,10 @@ export default function FiveStarFuelModule({ fuel, fleet, loads, settlements, la
       </div>
     </details>
 
-    <div className={styles.toolbarRow}>
+    {/* Five Star (16 dic): Lázaro solo mira — sin importar statements. */}
+    {canEdit && <div className={styles.toolbarRow}>
       <button className={styles.primary} disabled={!ready} onClick={openImport}>{t('Importar PDF')}</button>
-    </div>
+    </div>}
 
     {importOpen && <div id="fuel-import" className={styles.form}>
       <h3>{t('Importar statement de Mudflap')}</h3>
