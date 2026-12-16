@@ -47,6 +47,9 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
     });
   }
 
+  // Five Star empieza de cero: su lista no muestra semanas sin cargas ni pago.
+  const shownHistory = isFiveStar ? history.filter(h => h.commission > 0 || h.paid) : history;
+
   // "Descargar PDF" (pedido explícito): usa el diálogo de impresión nativo
   // del navegador (mismo patrón que "Exportar a PDF" en Reportes) — nada de
   // librerías nuevas. El título de la pestaña se usa como nombre de archivo
@@ -109,13 +112,14 @@ export default function MyInvoiceModule({ settlements, loads, fleet, lang, t }: 
       <div className={styles.tableWrap}>
         <table className={styles.dataTable}>
           <thead><tr><th>{t('Invoice')}</th><th>{t('Período')}</th><th>{t('Comisión')}</th><th>{t('Estado')}</th></tr></thead>
-          <tbody>{history.map(h => <tr key={h.weekStart} className={`${styles.historyRow} ${h.weekStart === weekStart ? styles.rowActive : ''}`} onClick={() => setWeekStart(h.weekStart)}>
+          <tbody>{shownHistory.map(h => <tr key={h.weekStart} className={`${styles.historyRow} ${h.weekStart === weekStart ? styles.rowActive : ''}`} onClick={() => setWeekStart(h.weekStart)}>
             <td>#{h.invoiceNumber}</td>
             <td className={styles.tableSub}>{h.label}</td>
             <td><strong>{money(h.commission)}</strong></td>
             <td><span className={`${styles.statusBadge} ${h.paid ? styles.statusPaid : styles.statusPending}`}>{h.paid ? t('Pagado') : t('Pendiente')}</span></td>
           </tr>)}</tbody>
         </table>
+        {ready && !shownHistory.length && <p className={styles.empty}>{t('Todavía no hay invoices anteriores.')}</p>}
       </div>
     </div>
   </div>;
