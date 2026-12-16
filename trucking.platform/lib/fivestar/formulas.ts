@@ -54,3 +54,17 @@ export function fiveStarDispatcherDetail(drivers: Driver[], loads: Load[], weekS
   const gross = rows.reduce((s, r) => s + r.amount, 0);
   return { rows, gross, commission: gross * pct };
 }
+
+// RECORRIDO DE LOS CHOFERES DE LÁZARO (16 dic 2026, pedido de la dueña).
+// Recorrido = desde que sale de Florida hasta que regresa (computeDriverTrips).
+//   total de cargas − 10% de comisión − petróleo del recorrido = lo que queda
+//   lo que queda ÷ 2 → 50% Lázaro y 50% chofer.
+// El petróleo lo pone la dueña A MANO en cada recorrido (lo saca de otra
+// aplicación, en bruto): lib/fivestar/trip-fuel-actions.ts.
+export const LAZARO_COMMISSION_PCT = 0.10;
+export type LazaroTripMath = { gross: number; commission: number; fuel: number; balance: number; half: number };
+export function lazaroTripMath(gross: number, fuel: number): LazaroTripMath {
+  const commission = gross * LAZARO_COMMISSION_PCT;
+  const balance = gross - commission - fuel;
+  return { gross, commission, fuel, balance, half: balance / 2 };
+}

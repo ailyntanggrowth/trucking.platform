@@ -2,7 +2,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LOAD_STATUS_VALUES, PAYMENT_STATUS_VALUES, isOfficial, computeDriverTrips, type Load, type LoadAction, type LoadStatus, type PaymentStatus } from '../../lib/loads';
 import { getTripDismissals, setTripDismissed, type TripDismissal } from '../../lib/trip-dismissals-actions';
-import { splitPayDeductionPct, showsLazaroTrip } from '../../lib/fleet';
+import { splitPayDeductionPct, isCargoDriver } from '../../lib/fleet';
+import { lazaroTripMath, LAZARO_COMMISSION_PCT } from '../../lib/fivestar/formulas';
+import { getTripFuel, setTripFuel, type TripFuelEntry } from '../../lib/fivestar/trip-fuel-actions';
 import { driverPayForGross, markPaysTrip, tripPayTag, splitTripsAtPayments } from '../../lib/settlements';
 import { weekStartOf } from '../../lib/fivestar/calendar';
 import type { LoadsController } from '../../lib/use-loads';
@@ -19,7 +21,7 @@ const FLEET_GROUPS = ['Mario', 'Owner Operators', 'Lázaro'] as const;
 
 // PANTALLA DE FIVE STAR — Cargas. Copia propia, separada de M&A
 // (app/loads-module.tsx) el 16 dic 2026: lo que se cambie aquí no toca M&A.
-export default function FiveStarLoadsModule({ loads, fleet, settlements, canEdit, lang, t, initialFilter }: { loads: LoadsController; fleet: FleetController; settlements: SettlementsController; canEdit: boolean; lang: Lang; t: (es: string) => string; initialFilter?: string }) {
+export default function FiveStarLoadsModule({ loads, fleet, settlements, isOwner, canEdit, lang, t, initialFilter }: { loads: LoadsController; fleet: FleetController; settlements: SettlementsController; isOwner: boolean; canEdit: boolean; lang: Lang; t: (es: string) => string; initialFilter?: string }) {
   const { state, ready } = loads;
   const [chosenGroup, setGroupFilter] = useState<string | null>('Mario'); // sin "Todos los grupos" (3 dic): abre en Mario
   // Five Star (Lázaro): solo sus grupos, sin Mario.
@@ -42,6 +44,20 @@ export default function FiveStarLoadsModule({ loads, fleet, settlements, canEdit
     return Boolean(found) && !trip.loads.some(l => l.createdAt && Date.parse(l.createdAt) > Date.parse(found!.at));
   };
   useEffect(() => { loads.getAccessToken().then(getTripDismissals).then(setDismissed).catch(() => {}); }, [loads.getAccessToken]);
+  // Petróleo de cada recorrido de Lázaro, puesto a mano por la dueña (16 dic 2026).
+  const [tripFuel, setTripFuelList] = useState<TripFuelEntry[]>([]);
+  const [fuelDraft, setFuelDraft] = useState<Record<string, string>>({});
+  const [fuelBusy, setFuelBusy] = useState('');
+  useEffect(() => { loads.getAccessToken().then(getTripFuel).then(setTripFuelList).catch(() => {}); }, [loads.getAccessToken]);
+  async function saveTripFuel(driverId: string, tripStart: string, raw: string) {
+    const key = `${driverId}|${tripStart}`; const text = raw.replace(/[$,\s]/g, '');
+    const amount = text === '' ? null : Number(text);
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) { setError(t('Escribe un número de petróleo válido.')); return; }
+    setError(''); setFuelBusy(key);
+    try { setTripFuelList(await setTripFuel(await loads.getAccessToken(), driverId, tripStart, amount)); setFuelDraft(d => { const n = { ...d }; delete n[key]; return n; }); }
+    catch (e) { setError((e as Error).message); }
+    finally { setFuelBusy(''); }
+  }
   async function toggleDismiss(driverId: string, tripStart: string, hide: boolean) {
     setError('');
     try { setDismissed(await setTripDismissed(await loads.getAccessToken(), driverId, tripStart, hide)); } catch (e) { setError((e as Error).message); }
@@ -66,7 +82,8 @@ export default function FiveStarLoadsModule({ loads, fleet, settlements, canEdit
     // Pedido explícito: un Owner Operator también se puede marcar "pagado"
     // (lo que le paga a Mario, el 12%) y salir de la lista una vez marcado —
     // misma mecánica que ya existía solo para Mario.
-    if (trip.group === 'Lázaro') return showsLazaroTrip(trip.driverName) && (showDismissed || !dismissed.includes(`${trip.driverId}|${trip.tripStart}`));
+    // Five Star (16 dic): salen TODOS los choferes de Lázaro que cargan (en M&A solo Kelvin y Osmaro).
+    if (trip.group === 'Lázaro') { const d = fleet.state.drivers.find(x => x.id === trip.driverId); return (!d || isCargoDriver(d)) && (showDismissed || !dismissed.includes(`${trip.driverId}|${trip.tripStart}`)); }
     // Michael Cancio (3 dic): su tarjeta es solo informativa, no se marca pagada
     // aquí — se va de la lista con "Quitar". Lo que ya estaba cubierto por un pago
     // marcado antes se sigue escondiendo como siempre (reglas de abajo).
@@ -230,12 +247,26 @@ export default function FiveStarLoadsModule({ loads, fleet, settlements, canEdit
                 {l.paymentStatus === 'Pagada' && <span className={styles.tripPaidTag}>{t('Pagada')}</span>}
               </span>
             </li>)}</ul>
-            {/* Lázaro (3 dic): solo el total de lo que suman sus cargas — sin porcentajes ni salario. */}
-            {isLazaro && <>
-              <p className={styles.tripTotals}><b>{t('Total en cargas:')}</b> {money(gross)}</p>
-              {/* Recordatorio (3 dic) de cómo se saca el pago de los choferes de Lázaro. Solo texto: no calcula nada. */}
-              <p className={styles.tripHiddenNote}>{t('Recuerda: quítale el 10% de comisión, réstale el petróleo, y el saldo va a la mitad: 50% Lázaro y 50% chofer.')}</p>
-            </>}
+            {/* Five Star (16 dic): total − 10% comisión − petróleo (puesto A MANO por la dueña)
+                = lo que queda, y eso se divide 50% Lázaro / 50% chofer (lib/fivestar/formulas.ts). */}
+            {isLazaro && (() => {
+              const key = `${trip.driverId}|${trip.tripStart}`;
+              const saved = tripFuel.find(f => f.key === key);
+              const draft = fuelDraft[key] ?? (saved ? String(saved.amount) : '');
+              const m = lazaroTripMath(gross, saved?.amount ?? 0);
+              return <div className={styles.tripTotals}>
+                <div><b>{t('Total en cargas:')}</b> {money(m.gross)}</div>
+                <div>− {t('Comisión')} {Math.round(LAZARO_COMMISSION_PCT * 100)}%: {money(m.commission)}</div>
+                <div>− {t('Petróleo del recorrido:')} {isOwner
+                  ? <><input aria-label={t('Petróleo del recorrido')} inputMode="decimal" placeholder="0.00" value={draft} onChange={e => setFuelDraft(d => ({ ...d, [key]: e.target.value }))} style={{ width: 110 }} />{' '}
+                      <button type="button" disabled={fuelBusy === key} onClick={() => void saveTripFuel(trip.driverId, trip.tripStart, draft)}>{fuelBusy === key ? t('Guardando…') : t('Guardar')}</button></>
+                  : saved ? money(saved.amount) : '—'}</div>
+                {saved ? <>
+                  <div><b>= {t('Lo que queda:')}</b> {money(m.balance)}</div>
+                  <div><b>50% {t('Lázaro')}:</b> {money(m.half)} · <b>50% {t('chofer')}:</b> {money(m.half)}</div>
+                </> : <div className={styles.tableSub}>{t('Falta poner el petróleo: después sale lo que queda y el 50/50.')}</div>}
+              </div>;
+            })()}
             {(isLazaro || isOwnerOperator) && canEdit && <p className={styles.tripPaidLine}>
               <button type="button" onClick={() => void toggleDismiss(trip.driverId, trip.tripStart, !isDismissed)}>{isDismissed ? t('Volver a mostrar') : t('Quitar')}</button>
             </p>}
