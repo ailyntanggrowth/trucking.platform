@@ -64,6 +64,14 @@ export default function Home() {
   },[auth.status,auth.profile?.role,auth.accessToken]);
   const activeCompany = companyList?.companies.find(c=>c.id===companyList.activeId);
   const inOtherCompany = !!companyList && companyList.activeId!==companyList.ownId;
+  const [companyMenuOpen,setCompanyMenuOpen] = useState(false);
+  const canSwitchCompany = realRole==='owner' && !!companyList && companyList.companies.length>1;
+  // Nombre grande de arriba: M&A King, o el de la otra compañía ("Five Star" / "TRUCKING & LOGISTICS").
+  const otherName = inOtherCompany && activeCompany ? activeCompany.name : '';
+  const cut = otherName.toLowerCase().indexOf(' trucking');
+  const brandTitle = otherName ? (cut>0 ? otherName.slice(0,cut) : otherName) : 'M&A King';
+  const brandSubtitle = otherName ? (cut>0 ? otherName.slice(cut+1).toUpperCase() : '') : 'TRUCKING SERVICE';
+  const brandInitials = otherName ? brandTitle.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase() : 'M&A';
   async function changeCompany(id:string){
     if(!auth.accessToken || !companyList || id===companyList.activeId) return;
     setSwitchingCompany(true); setCompanyError('');
@@ -194,7 +202,12 @@ export default function Home() {
     <div className="edgeZone" onPointerDown={onEdgePointerDown} aria-hidden="true" />
     {(drawerOpen||dragOffset!==null) && <div className={`drawerBackdrop ${drawerOpen?'isOpen':''}`} onClick={()=>setDrawerOpen(false)} />}
     <aside ref={drawerRef} className={`drawer ${drawerOpen?'open':''}`} style={dragOffset!==null?{transform:`translateX(${dragOffset}px)`,transition:'none'}:undefined} onPointerDown={onDrawerPointerDown}>
-      <button className="brand brandButton" onClick={()=>navigateTo(homeModule)}><div className="brandMark">M&A</div><div><strong>M&A King</strong><span>TRUCKING SERVICE</span></div></button>
+      <div className="brandRow">
+        <button className="brand brandButton" onClick={()=>navigateTo(homeModule)}><div className="brandMark">{brandInitials}</div><div className="brandName"><strong>{brandTitle}</strong><span>{brandSubtitle}</span></div></button>
+        {canSwitchCompany && <button type="button" className="companySwap" aria-label={t('Cambiar de compañía')} title={t('Cambiar de compañía')} aria-expanded={companyMenuOpen} disabled={switchingCompany} onClick={()=>setCompanyMenuOpen(o=>!o)}>⇄</button>}
+        {canSwitchCompany && companyMenuOpen && companyList && <div className="companyMenu">{companyList.companies.map(c=><button type="button" key={c.id} className={c.id===companyList.activeId?'selected':''} disabled={switchingCompany} onClick={()=>{ setCompanyMenuOpen(false); void changeCompany(c.id); }}>{c.id===companyList.activeId?'✓ ':''}{c.name}</button>)}</div>}
+      </div>
+      {companyError && <p className="companyError">{companyError}</p>}
       <div className="workspaceLabel">{t('OPERACIONES')}</div>
       <nav id="main-navigation" className="navList" aria-label={t('Navegación principal')}>{visibleNav.map(item=>{ const Icon = navIcons[item.id]; return <button key={item.id} className={`navItem ${activeModule===item.id?'active':''}`} aria-current={activeModule===item.id?'page':undefined} onClick={()=>go(item.id)}><span className="navIconWrap" aria-hidden="true"><Icon size={18}/></span><span className="navItemLabel">{t(item.name)}</span>{item.id==='torre' && torreBadge}<ChevronRight size={16} className="navChevron" aria-hidden="true"/></button>; })}</nav>
       <div className="sidebarBottom">
@@ -203,7 +216,6 @@ export default function Home() {
           <div><strong>M&amp;A King</strong><span>{t('TRUCKING SERVICE')}</span></div>
         </div>
         <p className="footerTagline">{t('DISCIPLINA EN CADA MILLA')}</p>
-        {realRole==='owner' && companyList && companyList.companies.length>1 && <label className="companyPicker"><span>{t('COMPAÑÍA')}</span><select value={companyList.activeId} disabled={switchingCompany} onChange={e=>void changeCompany(e.target.value)}>{companyList.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>{companyError && <em>{companyError}</em>}</label>}
         {(realRole==='owner' || realRole==='admin') && !previewAsDispatcher && <button className="signOutBtn" style={{marginBottom:8}} onClick={()=>{window.location.href=window.location.pathname+'?verComo=dispatcher';}}>👁 {t('Ver como Gleiby')}</button>}
         <button className="signOutBtn" onClick={()=>void auth.signOut()}><LogOut size={16}/> {t('Cerrar sesión')}</button>
       </div>
@@ -295,11 +307,15 @@ export default function Home() {
                 .footerTagline { margin:0; font-size:11px; letter-spacing:2px; color:#D8B7BF; padding-bottom:6px; border-bottom:2px solid #8B102A; display:inline-block; }
                 .signOutBtn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; border-radius:10px; font-weight:700; font-size:14px; }
                 .signOutBtn:hover { background:rgba(255,255,255,.14); }
-                .companyPicker { display:grid; gap:6px; margin-bottom:8px; }
-                .companyPicker span { font-size:10px; letter-spacing:1.5px; color:#D8B7BF; }
-                .companyPicker select { width:100%; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; border-radius:10px; padding:9px 10px; font-weight:700; font-size:14px; }
-                .companyPicker select option { color:#222; }
-                .companyPicker em { font-size:12px; color:#ffb4a9; font-style:normal; }
+                .brandRow { position:relative; display:flex; align-items:center; gap:8px; padding-bottom:40px; }
+                .brandRow .brand { flex:1 1 auto; min-width:0; padding:0 4px; gap:10px; }
+                .brandName { min-width:0; }
+                .brandRow .brandName span { font-size:10px; letter-spacing:1px; }
+                .companySwap { flex:0 0 40px; height:40px; border-radius:10px; border:1px solid #C5A46D; background:rgba(197,164,109,.14); color:#C5A46D; font-size:20px; cursor:pointer; }
+                .companyMenu { position:absolute; left:0; right:0; top:52px; z-index:2; display:grid; gap:2px; background:#fff; border-radius:12px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.5); }
+                .companyMenu button { border:0; background:transparent; color:#1d2229; text-align:left; padding:12px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; }
+                .companyMenu button:hover, .companyMenu button.selected { background:#f5ebed; color:#8B102A; }
+                .companyError { margin:-28px 8px 16px; font-size:12px; color:#ffb4a9; }
                 .companyBadge { background:#C5A46D; color:#3a2a08; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:800; }
 
                 .content { max-width: 1920px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 48px) 40px; animation:enterPanel 320ms ease-out; }
