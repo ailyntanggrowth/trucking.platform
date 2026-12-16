@@ -211,11 +211,6 @@ export default function Home() {
       <div className="workspaceLabel">{t('OPERACIONES')}</div>
       <nav id="main-navigation" className="navList" aria-label={t('Navegación principal')}>{visibleNav.map(item=>{ const Icon = navIcons[item.id]; return <button key={item.id} className={`navItem ${activeModule===item.id?'active':''}`} aria-current={activeModule===item.id?'page':undefined} onClick={()=>go(item.id)}><span className="navIconWrap" aria-hidden="true"><Icon size={18}/></span><span className="navItemLabel">{t(item.name)}</span>{item.id==='torre' && torreBadge}<ChevronRight size={16} className="navChevron" aria-hidden="true"/></button>; })}</nav>
       <div className="sidebarBottom">
-        <div className="footerBrand">
-          <div className="footerBrandMark">M&amp;A</div>
-          <div><strong>M&amp;A King</strong><span>{t('TRUCKING SERVICE')}</span></div>
-        </div>
-        <p className="footerTagline">{t('DISCIPLINA EN CADA MILLA')}</p>
         {(realRole==='owner' || realRole==='admin') && !previewAsDispatcher && <button className="signOutBtn" style={{marginBottom:8}} onClick={()=>{window.location.href=window.location.pathname+'?verComo=dispatcher';}}>👁 {t('Ver como Gleiby')}</button>}
         <button className="signOutBtn" onClick={()=>void auth.signOut()}><LogOut size={16}/> {t('Cerrar sesión')}</button>
       </div>
@@ -301,10 +296,7 @@ export default function Home() {
                 .torreBadge { flex:0 0 auto; background:#d93025; color:#fff; border-radius:20px; min-width:20px; height:20px; padding:0 6px; display:inline-grid; place-items:center; font-size:12px; font-weight:800; line-height:1; }
                 .navChevron { flex-shrink:0; opacity:.6; }
                 .sidebarBottom { margin-top: auto; padding-top: 32px; display:grid; gap:14px; }
-                .footerBrand { display:flex; align-items:center; gap:10px; border-top:1px solid #8F4F5B; padding-top:20px; }
-                .footerBrandMark { flex:0 0 40px; height:40px; border-radius:50%; border:1.5px solid #C5A46D; color:#C5A46D; display:grid; place-items:center; font-size:12px; font-weight:800; }
-                .footerBrand strong { display:block; font-size:14px; color:white; }.footerBrand span { display:block; font-size:10px; color:#D8B7BF; letter-spacing:1.5px; margin-top:1px; }
-                .footerTagline { margin:0; font-size:11px; letter-spacing:2px; color:#D8B7BF; padding-bottom:6px; border-bottom:2px solid #8B102A; display:inline-block; }
+                .sidebarBottom::before { content:""; border-top:1px solid #8F4F5B; }
                 .signOutBtn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; border-radius:10px; font-weight:700; font-size:14px; }
                 .signOutBtn:hover { background:rgba(255,255,255,.14); }
                 .brandRow { position:relative; display:flex; align-items:center; gap:8px; padding-bottom:40px; }
