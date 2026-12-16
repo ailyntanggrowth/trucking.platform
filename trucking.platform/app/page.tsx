@@ -292,7 +292,7 @@ export default function Home() {
                 .edgeZone { position:fixed; top:0; left:0; width:20px; height:100vh; z-index:40; touch-action:none; }
                 .drawerBackdrop { position:fixed; inset:0; background:rgba(var(--brand-deep-rgb,20,8,12),.45); z-index:45; opacity:0; transition:opacity 280ms ease; }
                 .drawerBackdrop.isOpen { opacity:1; }
-                .drawer { position:fixed; top:0; left:0; height:100vh; width:min(300px,86vw); z-index:48; background:#11151B; color:var(--brand-on-dark,#EBD5DA); padding:30px 16px 24px; display:flex; flex-direction:column; overflow-y:auto; touch-action:none; transform:translateX(calc(-100% - 24px)); transition:transform 320ms cubic-bezier(.16,1,.3,1); box-shadow:6px 0 24px #11151B30; }
+                .drawer { position:fixed; top:0; left:0; height:100vh; width:min(300px,86vw); z-index:48; background:var(--brand-drawer,#741B2F); color:var(--brand-on-dark,#EBD5DA); padding:30px 16px 24px; display:flex; flex-direction:column; overflow-y:auto; touch-action:none; transform:translateX(calc(-100% - 24px)); transition:transform 320ms cubic-bezier(.16,1,.3,1); box-shadow:6px 0 24px #11151B30; }
                 .drawer.open { transform:translateX(0); }
                 .brandButton { border:0; width:100%; cursor:pointer; }
                 .brand { display: flex; gap: 12px; align-items: center; padding: 0 8px 40px; color: white; text-align:left; background:transparent; }
