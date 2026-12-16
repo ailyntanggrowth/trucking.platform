@@ -240,7 +240,9 @@ export default function FiveStarApp({ auth, company }: { auth: AuthController; c
                    escribir y deje la página corrida. */
                 :global(html), :global(body) { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
                 @media (max-width: 820px) {
-                  :global(body) { touch-action: pan-y pinch-zoom; }
+                  /* Five Star (16 dic 2026, pedido de la dueña): sin zoom con los dedos —
+                     la pantalla se queda fija, solo sube y baja. */
+                  :global(body) { touch-action: pan-y; }
                   :global(input), :global(select), :global(textarea) { font-size: 16px !important; }
                 }
                 :global(body)::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(247,248,250,.91), rgba(247,248,250,.96)), url('/truck-dusk.png') center 30% / cover no-repeat; }

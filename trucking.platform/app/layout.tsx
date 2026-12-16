@@ -25,7 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export const maxDuration = 60;
 
 export async function generateViewport(): Promise<Viewport> {
-  return { themeColor: fiveStarLink() ? '#1B3A66' : '#8B102A' };
+  // Five Star (16 dic 2026, pedido de la dueña): sin zoom, la pantalla se queda
+  // fija en el teléfono. M&A sigue igual que antes.
+  if (fiveStarLink()) return { themeColor: '#1B3A66', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false };
+  return { themeColor: '#8B102A' };
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
